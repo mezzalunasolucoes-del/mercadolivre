@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mercadolivre": {
+      "command": "node",
+      "args": ["mcp-mercadolivre/server.mjs"]
+    }
+  }
+}

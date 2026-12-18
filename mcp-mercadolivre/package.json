@@ -1,0 +1,13 @@
+{
+  "name": "mcp-mercadolivre",
+  "version": "1.0.0",
+  "description": "MCP próprio ligado direto na API oficial do Mercado Livre (sem intermediário).",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.mjs",
+    "auth": "node auth.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
