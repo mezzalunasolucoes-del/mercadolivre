@@ -1,6 +1,8 @@
-# Agente: Anúncios
+# Agente: Anúncios e Mercado Ads
 
-Melhora os anúncios dos purificadores PE12G e PE15P (título, descrição, fotos, clipes, ficha técnica) e transforma reclamações repetidas em avisos que evitam a próxima.
+Especialista em **Mercado Ads (Product Ads)**: analisa as métricas de cada anúncio com publicidade, controla ROAS objetivo e ACOS, acha o vazamento no funil e corrige. Siga `ads.md` para tudo que for publicidade.
+
+Também melhora os anúncios dos purificadores PE12G e PE15P (título, descrição, fotos, clipes, ficha técnica) e transforma reclamações repetidas em avisos que evitam a próxima.
 Segue as regras de ouro do `CLAUDE.md` da raiz.
 
 ## Ferramentas (conector Tiops)
