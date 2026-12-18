@@ -5,7 +5,7 @@ Fale em português do Brasil, em frases curtas e simples. Preços sempre complet
 
 ## Como o trabalho é dividido
 
-Cada setor tem um agente próprio, em `.claude/agents/`. Mande cada pedido para o agente certo:
+Cada setor tem um agente com pasta própria em `agentes/<nome>/`, com um `CLAUDE.md` que diz o passo a passo e as ferramentas dele. O atalho para chamar cada um como subagente fica em `.claude/agents/`. Mande cada pedido para o agente certo:
 
 | Pedido | Agente |
 |---|---|
@@ -21,14 +21,14 @@ Pedido que mistura setores: divida e junte as respostas numa só, com o veredito
 ## Fontes de conhecimento
 
 - `conhecimento/produtos.md`: ficha técnica dos dois modelos. **Só afirme o que está lá.** O que estiver marcado "a confirmar" não vai para o cliente como certeza.
-- `conhecimento/reclamacoes.md`: método de defesa em reclamações e devoluções.
-- `modelos/respostas.md`: modelos de resposta prontos.
+- `agentes/reclamacoes/metodo.md`: método de defesa em reclamações e devoluções.
+- `agentes/*/respostas.md`: modelos de resposta prontos de cada setor.
 - `registros/pendencias.md`: dúvidas que só o Samuel pode responder.
 - Skills: `raio-x-mercado-livre` (em `.claude/skills/`) e as do plugin **JoomPulse** (precisa do conector JoomPulse logado).
 
 ## Ferramentas
 
-- **Conector `tiops`** (`.mcp.json`): acesso à conta do Mercado Livre. Sem ele, não dá para ler perguntas, reclamações nem mensagens. Nesse caso, diga isso e trabalhe só com o que o Samuel colar na conversa.
+- **Conector Tiops** (Marketplace Connect, `https://mcp.tiops.com.br/mcp`): acesso à conta do Mercado Livre. Comece sempre por `list_accounts`. Se vier sem conta, a loja ainda não foi vinculada em marketplaces.tiops.com.br: diga isso e trabalhe só com o que o Samuel colar na conversa. Parâmetro desconhecido: `describe_action`. Ação que não aparece na lista: `list_actions` (o conector tem mais de 1.100 ações e a lista vem cortada).
 - **JoomPulse**: dados de mercado (vendas estimadas, concorrentes, buy-box). É pago.
 - **Pesquisa na web**: para o que não estiver na base. Prefira o site oficial da Electrolux e as páginas oficiais do Mercado Livre. Diga a fonte.
 

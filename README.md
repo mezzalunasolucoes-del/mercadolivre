@@ -5,25 +5,30 @@ Agentes de IA (Claude Code) para atender, orçar, defender reclamações e anali
 ## Estrutura
 
 ```
-CLAUDE.md                  regras gerais e divisão dos setores
-.claude/agents/            um agente por setor
-  atendimento.md           dúvidas de compradores
-  orcamentos.md            orçamentos e kits
-  reclamacoes.md           reclamações, devoluções, mediações
-  suporte-ml.md            mensagens para o suporte do Mercado Livre
-  mercado-precos.md        preço, concorrência, margem
-  anuncios.md              título, descrição, fotos
+CLAUDE.md                    regras gerais e divisão dos setores
+agentes/                     uma pasta por agente, cada uma com seu CLAUDE.md
+  atendimento/               dúvidas de compradores + respostas.md
+  orcamentos/                orçamentos e kits
+  reclamacoes/               reclamações e devoluções + metodo.md + respostas.md
+  suporte-ml/                reputação, atrasos e recursos ao suporte do ML
+  mercado-precos/            preço, margem, buy-box, concorrência
+  anuncios/                  título, descrição, fotos, nota do anúncio
+.claude/agents/              atalhos para chamar cada agente como subagente
 .claude/skills/raio-x-mercado-livre/   skill Raio-X (MIT, por vitor2023zelda-ui)
-.claude/settings.json      ativa o plugin JoomPulse (MIT, por Joom)
-.mcp.json                  conector tiops (conta do Mercado Livre)
-conhecimento/              ficha dos produtos e método de reclamações
-modelos/respostas.md       respostas prontas
-registros/                 pendências, casos de reclamação, histórico de preços
+.claude/settings.json        ativa o plugin JoomPulse (MIT, por Joom)
+.mcp.json                    conector Tiops (conta do Mercado Livre)
+conhecimento/produtos.md     ficha técnica dos dois modelos
+registros/                   pendências, casos de reclamação, histórico de preços
 ```
+
+## Como usar cada agente
+
+- **Na mesma conversa:** peça direto ("responde as perguntas sem resposta", "analisa as reclamações abertas") e o agente certo é chamado.
+- **Numa sessão separada por setor:** abra uma sessão nova neste repositório e comece com, por exemplo, "Você é o agente reclamacoes: siga agentes/reclamacoes/CLAUDE.md".
 
 ## Para funcionar
 
-1. **Conector tiops:** adicione `https://mcp.tiops.com.br/mcp` em claude.ai → Configurações → Conectores e abra uma sessão nova.
+1. **Conector Tiops:** adicione `https://mcp.tiops.com.br/mcp` em claude.ai → Configurações → Conectores e abra uma sessão nova. Depois vincule a conta do Mercado Livre em https://marketplaces.tiops.com.br.
 2. **JoomPulse (opcional, pago):** adicione `https://joompulse.com/mcp` do mesmo jeito e faça login. Sem ele, só o Raio-X (grátis) funciona.
 3. Copie `.claude/skills/raio-x-mercado-livre/meu-negocio.exemplo.md` para `meu-negocio.md` e preencha. Esse arquivo não vai para o GitHub.
 4. Responda as pendências em `registros/pendencias.md`.

@@ -17,7 +17,7 @@ Faltou alguma prova nossa? Pergunte ao Samuel (`registros/pendencias.md`). **Nun
 
 | Tipo | Sinais | Estratégia |
 |---|---|---|
-| **A. Instalação ou uso** | Sintoma da tabela em `produtos.md`, sem dano físico, produto funcionou no nosso teste | Orientar com o manual, pedir foto ou vídeo da instalação, contestar se o cliente não colaborar |
+| **A. Instalação ou uso** | Sintoma da tabela em `conhecimento/produtos.md`, sem dano físico, produto funcionou no nosso teste | Orientar com o manual, pedir foto ou vídeo da instalação, contestar se o cliente não colaborar |
 | **B. Arrependimento** | "Não gostei", "comprei errado", dentro de 7 dias | Direito do cliente. Aceitar com produto completo e sem uso. Contestar só se veio usado ou faltando peça (com foto) |
 | **C. Dano no transporte** | Caixa amassada, peça quebrada | Pedir fotos e pedir ao Mercado Livre que **o caso não conte na reputação**, porque foi o transporte |
 | **D. Defeito de fábrica real** | Falha que não se explica por instalação, mesmo com tudo certo | Não negar. Oferecer troca ou indicar a assistência técnica Electrolux pela garantia. Pedir ao suporte que não conte na reputação, se foi resolvido rápido |
