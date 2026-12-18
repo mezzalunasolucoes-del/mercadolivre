@@ -16,7 +16,6 @@ agentes/                     uma pasta por agente, cada uma com seu CLAUDE.md
 .claude/agents/              atalhos para chamar cada agente como subagente
 .claude/skills/raio-x-mercado-livre/   skill Raio-X (MIT, por vitor2023zelda-ui)
 .claude/settings.json        ativa o plugin JoomPulse (MIT, por Joom)
-.mcp.json                    conector Tiops (conta do Mercado Livre)
 conhecimento/produtos.md     ficha técnica dos dois modelos
 registros/                   pendências, casos de reclamação, histórico de preços
 ```
