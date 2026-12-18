@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "joomcode": {
+      "source": {
+        "source": "github",
+        "repo": "joomcode/joompulse-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "joompulse-skills@joomcode": true
+  }
+}

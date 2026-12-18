@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tiops": {
+      "type": "http",
+      "url": "https://mcp.tiops.com.br/mcp"
+    }
+  }
+}
