@@ -27,7 +27,8 @@ registros/                   pendências, casos de reclamação, histórico de p
 
 ## Para funcionar
 
-1. **Conector Tiops:** adicione `https://mcp.tiops.com.br/mcp` em claude.ai → Configurações → Conectores e abra uma sessão nova. Depois vincule a conta do Mercado Livre em https://marketplaces.tiops.com.br.
+1. **MCP próprio do Mercado Livre (recomendado):** acesso direto à API oficial, sem intermediário. Siga `mcp-mercadolivre/README.md`: criar o app grátis no ML, rodar `npm run auth` e abrir o projeto no Claude Code.
+1. **Conector Tiops (alternativa):** adicione `https://mcp.tiops.com.br/mcp` em claude.ai → Configurações → Conectores e abra uma sessão nova. Depois vincule a conta do Mercado Livre em https://marketplaces.tiops.com.br.
 2. **JoomPulse (opcional, pago):** adicione `https://joompulse.com/mcp` do mesmo jeito e faça login. Sem ele, só o Raio-X (grátis) funciona.
 3. Copie `.claude/skills/raio-x-mercado-livre/meu-negocio.exemplo.md` para `meu-negocio.md` e preencha. Esse arquivo não vai para o GitHub.
 4. Responda as pendências em `registros/pendencias.md`.

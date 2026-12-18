@@ -1,0 +1,85 @@
+# MCP próprio do Mercado Livre
+
+Liga o Claude **direto na API oficial do Mercado Livre**, sem empresa no meio. Os dados vão só do Mercado Livre para o seu computador e para o Claude.
+
+- Sem dependências: precisa só do **Node 18 ou mais novo**.
+- O login fica salvo em `~/.config/mcp-mercadolivre/tokens.json`, no seu computador, **fora do projeto e do GitHub**.
+- O token renova sozinho a cada 6 horas.
+- **Nada que muda a loja sai sem `confirmado=true`.** Sem isso, a ferramenta só mostra uma prévia. O Claude só confirma depois do seu "sim".
+
+## Passo 1: criar o aplicativo no Mercado Livre (uma vez, grátis)
+
+1. Entre em **developers.mercadolivre.com.br**, logado com a conta da loja.
+2. Clique em **Criar aplicação**.
+3. Preencha:
+   - **Nome e descrição:** qualquer um, por exemplo "Assistente da loja".
+   - **URI de redirect:** `https://localhost`
+   - **Fluxos:** marque *Authorization code* e *Refresh token*.
+   - **Permissões (escopos):** marque leitura e escrita em:
+     - Usuários
+     - Publicação e sincronização (anúncios)
+     - Comunicação pré e pós-venda (perguntas e mensagens)
+     - Vendas e envios
+     - Publicidade de um produto (Mercado Ads)
+     - Métricas do negócio
+   - **Tópicos / notificações:** pode deixar em branco.
+4. Salve. Anote o **App ID** e a **Chave secreta**. A chave secreta é uma senha: não cole no chat nem no GitHub.
+
+## Passo 2: fazer o login (uma vez)
+
+No terminal, dentro desta pasta:
+
+```bash
+npm run auth
+```
+
+1. Cole o App ID, a chave secreta e a URI (`https://localhost`).
+2. Abra o link que aparecer, logado na conta da loja, e clique em **Permitir**.
+3. O navegador vai para `https://localhost/?code=...` e mostra erro de página. Isso é normal.
+4. Copie o endereço inteiro da barra e cole no terminal.
+5. Deve aparecer "Pronto. Conectado como SEU_APELIDO".
+
+## Passo 3: usar no Claude Code
+
+O arquivo `.mcp.json` na raiz do projeto já liga o servidor com o nome `mercadolivre`. Abra o projeto no Claude Code (app do computador ou terminal) e aprove o servidor quando ele perguntar. As ferramentas aparecem como `mcp__mercadolivre__*`.
+
+Para testar, peça: "lista as perguntas sem resposta".
+
+> **Sessões na nuvem (claude.ai/code):** o container é apagado a cada sessão e não tem o seu login. Para funcionar lá, é preciso liberar `api.mercadolibre.com` na rede do ambiente e guardar o login de outro jeito. Hoje o caminho recomendado é usar no seu computador.
+
+## Ferramentas
+
+| Ferramenta | O que faz | Muda a loja? |
+|---|---|---|
+| `ml_eu` | Conta e reputação (cor, reclamações, atrasos, cancelamentos) | não |
+| `ml_listar_anuncios` | Anúncios com preço, estoque e vendidos | não |
+| `ml_anuncio` | Anúncio completo com descrição | não |
+| `ml_visitas` | Visitas por dia | não |
+| `ml_tarifas` | Tarifa do ML para um preço e categoria | não |
+| `ml_alterar_anuncio` | Preço, estoque, pausar ou ativar | **sim** |
+| `ml_alterar_descricao` | Troca a descrição | **sim** |
+| `ml_perguntas` | Perguntas (padrão: sem resposta) | não |
+| `ml_responder_pergunta` | Publica a resposta | **sim** |
+| `ml_vendas` / `ml_venda` | Vendas e detalhe do pedido | não |
+| `ml_envio` | Envio com histórico e rastreio | não |
+| `ml_mensagens_nao_lidas` / `ml_mensagens` | Mensagens pós-venda | não |
+| `ml_enviar_mensagem` | Mensagem ao comprador | **sim** |
+| `ml_reclamacoes` / `ml_reclamacao` | Reclamações, motivo, impacto na reputação, mensagens, devolução | não |
+| `ml_mensagem_reclamacao` | Mensagem ao comprador ou ao mediador | **sim** |
+| `ml_ads_campanhas` / `ml_ads_anuncios` | Mercado Ads: impressões, cliques, CTR, custo, ACOS, ROAS | não |
+| `ml_consulta` | Consulta livre (só leitura) em qualquer endpoint da API | não |
+
+## Limites conhecidos
+
+- **Mercado Ads:** só leitura. O Mercado Livre bloqueia mudar campanha por integração. As mudanças continuam sendo feitas à mão no painel.
+- **Endpoints de Ads e de reclamações** seguem a documentação atual do ML, mas ainda não foram testados na sua conta. Se algum der erro, o Claude usa `ml_consulta` e eu ajusto.
+- **Mensagem pós-venda:** o ML limita quando o vendedor pode iniciar conversa (por exemplo, antes do envio). Se for recusada, o erro diz o motivo.
+- **Evidências (fotos e vídeos) na reclamação:** o envio de anexos ainda não está aqui. Por enquanto, anexe pelo site.
+
+## Testes
+
+```bash
+npm test
+```
+
+Roda contra um Mercado Livre simulado, sem tocar na sua conta.
