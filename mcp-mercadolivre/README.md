@@ -4,7 +4,9 @@ Liga o Claude **direto na API oficial do Mercado Livre**, sem empresa no meio. O
 
 - Sem dependências: precisa só do **Node 18 ou mais novo**.
 - O login fica salvo em `~/.config/mcp-mercadolivre/tokens.json`, no seu computador, **fora do projeto e do GitHub**.
-- O token renova sozinho a cada 6 horas.
+- O token renova sozinho a cada 6 horas. Se o MCP ficar **4 meses** sem uso, ou se você trocar a senha, a chave do app ou revogar a permissão, é preciso refazer o login.
+- O login usa **PKCE** (proteção extra recomendada pelo ML). Se o seu app não tiver PKCE e der erro, rode com `ML_PKCE=0`.
+- Dados pessoais de comprador (e-mail, telefone, nome, documento, endereço) são **ocultados** em todas as respostas.
 - **Nada que muda a loja sai sem `confirmado=true`.** Sem isso, a ferramenta só mostra uma prévia. O Claude só confirma depois do seu "sim".
 
 ## Passo 1: criar o aplicativo no Mercado Livre (uma vez, grátis)
@@ -34,7 +36,7 @@ npm run auth
 ```
 
 1. Cole o App ID, a chave secreta e a URI (`https://localhost`).
-2. Abra o link que aparecer, logado na conta da loja, e clique em **Permitir**.
+2. Abra o link que aparecer, logado na conta da loja com o usuário **administrador** (colaborador dá erro), e clique em **Permitir**.
 3. O navegador vai para `https://localhost/?code=...` e mostra erro de página. Isso é normal.
 4. Copie o endereço inteiro da barra e cole no terminal.
 5. Deve aparecer "Pronto. Conectado como SEU_APELIDO".
@@ -73,16 +75,19 @@ Para testar, peça: "lista as perguntas sem resposta".
 | `ml_mensagens_nao_lidas` / `ml_mensagens` | Mensagens pós-venda | não |
 | `ml_enviar_mensagem` | Mensagem ao comprador | **sim** |
 | `ml_reclamacoes` / `ml_reclamacao` | Reclamações, motivo, impacto na reputação, mensagens, devolução | não |
-| `ml_mensagem_reclamacao` | Mensagem ao comprador ou ao mediador | **sim** |
+| `ml_mensagem_reclamacao` | Mensagem ao comprador ou ao mediador, com anexos | **sim** |
+| `ml_anexar_prova` | Envia foto ou PDF de prova para a reclamação (JPG, PNG ou PDF, até 5 MB) | **sim** |
 | `ml_ads_campanhas` / `ml_ads_anuncios` | Mercado Ads: impressões, cliques, CTR, custo, ACOS, ROAS | não |
 | `ml_consulta` | Consulta livre (só leitura) em qualquer endpoint da API | não |
 
 ## Limites conhecidos
 
 - **Mercado Ads:** só leitura. O Mercado Livre bloqueia mudar campanha por integração. As mudanças continuam sendo feitas à mão no painel.
-- **Endpoints de Ads e de reclamações** seguem a documentação atual do ML, mas ainda não foram testados na sua conta. Se algum der erro, o Claude usa `ml_consulta` e eu ajusto.
+- **Conferido na documentação oficial (19/12/2026):** login e renovação, perguntas, reclamações (busca, detalhe, reputação, mensagens, histórico, anexos) e devoluções.
+- **Ainda não conferido:** pedidos, envios, mensagens pós-venda, anúncios, visitas, tarifas e Mercado Ads. Se algum der erro, o Claude usa `ml_consulta` e eu ajusto.
 - **Mensagem pós-venda:** o ML limita quando o vendedor pode iniciar conversa (por exemplo, antes do envio). Se for recusada, o erro diz o motivo.
-- **Evidências (fotos e vídeos) na reclamação:** o envio de anexos ainda não está aqui. Por enquanto, anexe pelo site.
+- **Provas na reclamação:** a API aceita só **JPG, PNG e PDF de até 5 MB**. **Vídeo não é aceito**: tire fotos dos quadros que mostram o número de série e o produto embalado.
+- **Limite de chamadas (erro 429):** o MCP espera e tenta de novo até 3 vezes; se continuar, avisa para tentar mais tarde.
 
 ## Testes
 

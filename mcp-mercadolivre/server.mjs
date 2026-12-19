@@ -5,6 +5,7 @@
 import { createInterface } from "node:readline";
 import { tools } from "./tools.mjs";
 import { MLError } from "./ml.mjs";
+import { sanitize } from "./privacy.mjs";
 
 const SERVER_INFO = { name: "mercadolivre", version: "1.0.0" };
 const LATEST = "2025-06-18";
@@ -40,10 +41,10 @@ async function callTool(name, args) {
     return { content: [{ type: "text", text: asText({ erro: `Faltam parâmetros: ${missing.join(", ")}` }) }], isError: true };
   }
   try {
-    const result = await tool.run(args);
+    const result = sanitize(await tool.run(args));
     return { content: [{ type: "text", text: asText(result) }] };
   } catch (e) {
-    const detail = e instanceof MLError ? { erro: e.message, status: e.status, resposta: e.body } : { erro: String(e?.message || e) };
+    const detail = e instanceof MLError ? { erro: e.message, status: e.status, resposta: sanitize(e.body) } : { erro: String(e?.message || e) };
     return { content: [{ type: "text", text: asText(detail) }], isError: true };
   }
 }

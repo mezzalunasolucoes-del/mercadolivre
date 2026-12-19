@@ -68,14 +68,16 @@ function toSaved(tok, creds) {
   };
 }
 
-export async function exchangeCode(code, redirect_uri, creds) {
-  const tok = await requestToken({
+export async function exchangeCode(code, redirect_uri, creds, code_verifier) {
+  const params = {
     grant_type: "authorization_code",
     client_id: creds.client_id,
     client_secret: creds.client_secret,
     code,
     redirect_uri,
-  });
+  };
+  if (code_verifier) params.code_verifier = code_verifier;
+  const tok = await requestToken(params);
   const saved = toSaved(tok, creds);
   await saveTokens(saved);
   return saved;
@@ -135,31 +137,71 @@ function buildUrl(path, query) {
   return url;
 }
 
-export async function api(method, path, { query, body, headers } = {}, retried = false) {
-  const s = await session();
-  const res = await fetch(buildUrl(path, query), {
-    method,
-    headers: {
-      authorization: `Bearer ${s.access_token}`,
-      accept: "application/json",
-      ...(body !== undefined ? { "content-type": "application/json" } : {}),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 401 && !retried) {
-    await session({ force: true });
-    return api(method, path, { query, body, headers }, true);
-  }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const RETRY = { max: Number(process.env.ML_RETRY_MAX ?? 3), baseMs: Number(process.env.ML_RETRY_BASE_MS ?? 1000) };
+
+// Espera antes de repetir um 429: respeita Retry-After; senão, backoff exponencial com jitter
+// (recomendação oficial do ML para o erro 429).
+function backoff(res, attempt) {
+  const after = Number(res.headers.get("retry-after"));
+  if (after > 0) return Math.min(after * 1000, 30000);
+  const exp = RETRY.baseMs * 2 ** attempt;
+  return Math.min(exp / 2 + Math.random() * (exp / 2), 30000);
+}
+
+async function parse(res) {
   const text = await res.text();
-  let data;
   try {
-    data = text ? JSON.parse(text) : {};
+    return text ? JSON.parse(text) : {};
   } catch {
-    data = text;
+    return text;
   }
-  if (!res.ok) {
-    throw new MLError(`Mercado Livre respondeu ${res.status} em ${method} ${path}`, res.status, data);
+}
+
+// Faz a chamada com o token, renova uma vez se vier 401 e repete com espera se vier 429.
+async function send(method, path, { query, headers, body, contentType }) {
+  for (let attempt = 0, renewed = false; ; attempt++) {
+    const s = await session();
+    const res = await fetch(buildUrl(path, query), {
+      method,
+      headers: {
+        authorization: `Bearer ${s.access_token}`,
+        accept: "application/json",
+        ...(contentType ? { "content-type": contentType } : {}),
+        ...headers,
+      },
+      body,
+    });
+    if (res.status === 401 && !renewed) {
+      renewed = true;
+      await session({ force: true });
+      continue;
+    }
+    if (res.status === 429 && attempt < RETRY.max) {
+      await sleep(backoff(res, attempt));
+      continue;
+    }
+    const data = await parse(res);
+    if (!res.ok) {
+      const extra = res.status === 429 ? " (limite de chamadas do ML; tente de novo em alguns minutos)" : "";
+      throw new MLError(`Mercado Livre respondeu ${res.status} em ${method} ${path}${extra}`, res.status, data);
+    }
+    return data;
   }
-  return data;
+}
+
+export async function api(method, path, { query, body, headers } = {}) {
+  return send(method, path, {
+    query,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    contentType: body !== undefined ? "application/json" : undefined,
+  });
+}
+
+// Envio de arquivo (multipart/form-data, campo "file"), usado para provas em reclamação.
+export async function upload(path, { bytes, filename, mime }) {
+  const form = new FormData();
+  form.append("file", new Blob([bytes], { type: mime }), filename);
+  return send("POST", path, { body: form });
 }
