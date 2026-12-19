@@ -20,7 +20,7 @@ Dúvidas que só o Samuel pode responder. Os agentes acrescentam aqui; o Samuel 
 - [ ] Custo real da caneta (SKU 05)
 
 ### WhatsApp
-- [ ] Escolher e ligar um conector de WhatsApp em claude.ai → Configurações → Conectores (opções no diretório: Inkbox, Sent, Bird). Ver custo e se exige número do WhatsApp Business
+- [ ] WhatsApp pela Evolution API: dizer se já tem o servidor da Evolution rodando e preencher o `mcp-mercadolivre/.env` (passo 4 do `mcp-mercadolivre/README.md`). Usar número separado do pessoal
 - [ ] Dizer quais avisos quer receber (reclamação nova, pergunta sem resposta, pendência, resumo do dia)
 
 ### Sex shop (em estudo)

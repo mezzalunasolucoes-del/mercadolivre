@@ -83,6 +83,15 @@ Para testar, peça: "lista as perguntas sem resposta".
 Fluxos automáticos (triagem diária, desligamento, logs): veja `FLUXOS.md`.
 | `ml_consulta` | Consulta livre (só leitura) em qualquer endpoint da API | não |
 
+## Passo 4 (opcional): aviso no seu WhatsApp pela Evolution API
+
+A triagem (`npm run fluxo:triagem`) pode mandar um aviso no seu WhatsApp quando aparece item urgente (P1). O aviso leva só contagens, sem dado de comprador. **Serve só para você**: nunca use para falar com comprador (o Mercado Livre proíbe).
+
+1. Tenha a Evolution API rodando num servidor seu (VPS com Docker) e uma instância conectada pelo QR Code. Use um **número separado** do seu pessoal: a Evolution usa o WhatsApp Web, que não é a API oficial, e o número pode ser bloqueado.
+2. No arquivo `.env` desta pasta, preencha `EVOLUTION_URL`, `EVOLUTION_INSTANCIA`, `EVOLUTION_APIKEY` e `WHATSAPP_AVISO_NUMERO` (só dígitos: 55 + DDD + número). Modelo em `.env.exemplo`.
+3. Teste: `npm run fluxo:triagem`. Na tela aparece "Aviso enviado no WhatsApp" ou o motivo de não ter enviado.
+4. Quer resumo em toda rodada, mesmo sem urgência? Ponha `WHATSAPP_RESUMO=1`. Para desligar só o WhatsApp: `WHATSAPP_AVISOS=off`.
+
 ## Limites conhecidos
 
 - **Mercado Ads:** só leitura. O Mercado Livre bloqueia mudar campanha por integração. As mudanças continuam sendo feitas à mão no painel.
