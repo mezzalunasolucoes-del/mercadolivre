@@ -1,60 +1,123 @@
 #!/usr/bin/env node
-// Login inicial: liga o MCP à conta do Mercado Livre. Rode uma vez com `npm run auth`.
-// Os tokens ficam em ~/.config/mcp-mercadolivre/tokens.json (fora do projeto e do GitHub).
+// Login inicial: liga o MCP à conta do Mercado Livre.
+//
+// Jeito interativo:   npm run auth
+// Jeito em 2 passos:  npm run auth -- --link          (mostra o link de autorização)
+//                     npm run auth -- --code "<URL>"  (troca o código pelo token)
+//
+// App ID e chave secreta vêm, nesta ordem: variáveis ML_CLIENT_ID / ML_CLIENT_SECRET,
+// o arquivo mcp-mercadolivre/.env (fora do GitHub) ou a pergunta no terminal.
+// Os tokens ficam em ~/.config/mcp-mercadolivre/tokens.json (fora do projeto).
 
 import { createInterface } from "node:readline/promises";
 import { randomBytes } from "node:crypto";
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { AUTH_BASE, TOKEN_FILE, exchangeCode, api } from "./ml.mjs";
 
-const rl = createInterface({ input: process.stdin, output: process.stdout });
-const ask = async (q, fallback) => (await rl.question(q)).trim() || fallback || "";
+const here = dirname(fileURLToPath(import.meta.url));
+const PENDING = join(dirname(TOKEN_FILE), "pending.json");
 
-console.log("\nLogin do MCP do Mercado Livre\n");
-console.log("Os dados ficam só neste computador, em:", TOKEN_FILE, "\n");
+function loadEnvFile() {
+  try {
+    for (const line of readFileSync(join(here, ".env"), "utf8").split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    }
+  } catch {}
+}
+loadEnvFile();
 
-const client_id = process.env.ML_CLIENT_ID || (await ask("App ID (client_id): "));
-const client_secret = process.env.ML_CLIENT_SECRET || (await ask("Chave secreta (client_secret): "));
-const redirect_uri = process.env.ML_REDIRECT_URI || (await ask("URI de redirect cadastrada no app [https://localhost]: ", "https://localhost"));
+const args = process.argv.slice(2);
+const flag = (name) => {
+  const i = args.indexOf(name);
+  return i < 0 ? undefined : args[i + 1] ?? "";
+};
+const mode = args.includes("--link") ? "link" : args.includes("--code") ? "code" : "interactive";
 
-if (!client_id || !client_secret) {
-  console.error("Faltou o App ID ou a chave secreta.");
-  process.exit(1);
+let rl;
+const ask = async (q, fallback) => {
+  rl ??= createInterface({ input: process.stdin, output: process.stdout });
+  return (await rl.question(q)).trim() || fallback || "";
+};
+
+function authUrl(client_id, redirect_uri, state) {
+  const url = new URL(`${AUTH_BASE}/authorization`);
+  url.search = new URLSearchParams({ response_type: "code", client_id, redirect_uri, state }).toString();
+  return url.toString();
 }
 
-const state = randomBytes(8).toString("hex");
-const url = new URL(`${AUTH_BASE}/authorization`);
-url.search = new URLSearchParams({ response_type: "code", client_id, redirect_uri, state }).toString();
-
-console.log("\n1) Abra este link no navegador, logado na conta da loja, e clique em Permitir:\n");
-console.log("   " + url.toString() + "\n");
-console.log("2) O navegador vai para uma página que pode dar erro. Tudo bem.");
-console.log("   Copie o endereço inteiro da barra (tem ?code=...) e cole aqui.\n");
-
-const pasted = await ask("Endereço ou código: ");
-let code = pasted;
-try {
-  const u = new URL(pasted);
-  code = u.searchParams.get("code") || "";
-  const back = u.searchParams.get("state");
-  if (back && back !== state) {
-    console.error("O código não é deste login (state diferente). Rode de novo.");
-    process.exit(1);
+function parseCode(pasted, expectedState) {
+  let code = pasted.trim();
+  try {
+    const u = new URL(code);
+    code = u.searchParams.get("code") || "";
+    const back = u.searchParams.get("state");
+    if (expectedState && back && back !== expectedState) throw new Error("O código não é deste login (state diferente). Gere o link de novo.");
+  } catch (e) {
+    if (e.message.startsWith("O código")) throw e;
   }
-} catch {}
-if (!code) {
-  console.error("Não achei o código no que foi colado.");
-  process.exit(1);
+  if (!code) throw new Error("Não achei o código no que foi colado.");
+  return code;
+}
+
+async function finish(code, redirect_uri, creds) {
+  const saved = await exchangeCode(code, redirect_uri, creds);
+  const me = await api("GET", "/users/me");
+  rmSync(PENDING, { force: true });
+  console.log(`\nPronto. Conectado como ${me.nickname} (id ${saved.user_id}).`);
+  console.log("O token renova sozinho. Só repita o login se ficar 6 meses sem usar ou se trocar a chave do app.\n");
+}
+
+async function main() {
+  const redirect_uri = process.env.ML_REDIRECT_URI || "https://localhost";
+
+  if (mode === "link") {
+    const client_id = process.env.ML_CLIENT_ID;
+    if (!client_id) throw new Error("Falta ML_CLIENT_ID no arquivo mcp-mercadolivre/.env.");
+    const state = randomBytes(8).toString("hex");
+    mkdirSync(dirname(PENDING), { recursive: true });
+    writeFileSync(PENDING, JSON.stringify({ state, redirect_uri }));
+    console.log("Abra este link logado na conta da loja e clique em Permitir:\n");
+    console.log(authUrl(client_id, redirect_uri, state));
+    console.log("\nDepois copie o endereço inteiro da barra (tem ?code=...).");
+    return;
+  }
+
+  if (mode === "code") {
+    const client_id = process.env.ML_CLIENT_ID;
+    const client_secret = process.env.ML_CLIENT_SECRET;
+    if (!client_id || !client_secret) throw new Error("Faltam ML_CLIENT_ID e ML_CLIENT_SECRET no arquivo mcp-mercadolivre/.env.");
+    let pending = {};
+    try {
+      pending = JSON.parse(readFileSync(PENDING, "utf8"));
+    } catch {}
+    const code = parseCode(flag("--code") || "", pending.state);
+    return finish(code, pending.redirect_uri || redirect_uri, { client_id, client_secret });
+  }
+
+  console.log("\nLogin do MCP do Mercado Livre\n");
+  console.log("Os dados ficam só neste computador, em:", TOKEN_FILE, "\n");
+  const client_id = process.env.ML_CLIENT_ID || (await ask("App ID (client_id): "));
+  const client_secret = process.env.ML_CLIENT_SECRET || (await ask("Chave secreta (client_secret): "));
+  const uri = process.env.ML_REDIRECT_URI || (await ask("URI de redirect cadastrada no app [https://localhost]: ", "https://localhost"));
+  if (!client_id || !client_secret) throw new Error("Faltou o App ID ou a chave secreta.");
+  const state = randomBytes(8).toString("hex");
+  console.log("\n1) Abra este link no navegador, logado na conta da loja, e clique em Permitir:\n");
+  console.log("   " + authUrl(client_id, uri, state) + "\n");
+  console.log("2) O navegador vai para uma página que pode dar erro. Tudo bem.");
+  console.log("   Copie o endereço inteiro da barra (tem ?code=...) e cole aqui.\n");
+  const code = parseCode(await ask("Endereço ou código: "), state);
+  return finish(code, uri, { client_id, client_secret });
 }
 
 try {
-  const saved = await exchangeCode(code, redirect_uri, { client_id, client_secret });
-  const me = await api("GET", "/users/me");
-  console.log(`\nPronto. Conectado como ${me.nickname} (id ${saved.user_id}).`);
-  console.log("O token renova sozinho. Só repita este login se ficar 6 meses sem usar ou se trocar a senha do app.\n");
+  await main();
 } catch (e) {
   console.error("\nNão deu certo:", e.message);
   if (e.body) console.error(JSON.stringify(e.body, null, 2));
-  process.exit(1);
+  process.exitCode = 1;
 } finally {
-  rl.close();
+  rl?.close();
 }
