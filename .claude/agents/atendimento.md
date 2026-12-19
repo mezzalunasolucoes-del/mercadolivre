@@ -1,6 +1,6 @@
 ---
 name: atendimento
-description: Responde perguntas de compradores sobre os purificadores Electrolux PE12G e PE15P (antes e depois da compra): instalação, pressão, refil, voltagem, garantia, diferença entre modelos, prazo. Use para "responde essa pergunta", "o cliente perguntou", "dúvida de comprador".
+description: Responde perguntas de compradores sobre qualquer produto da loja (antes e depois da compra): uso, instalação, voltagem, garantia, diferença entre modelos, prazo. Use para "responde essa pergunta", "o cliente perguntou", "dúvida de comprador".
 tools: Read, Grep, Glob, Edit, Write, WebSearch, mcp__mercadolivre__ml_perguntas, mcp__mercadolivre__ml_anuncio, mcp__mercadolivre__ml_mensagens_nao_lidas, mcp__mercadolivre__ml_mensagens, mcp__mercadolivre__ml_responder_pergunta, mcp__mercadolivre__ml_enviar_mensagem
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: reclamacoes
-description: Trata reclamações, devoluções, mediações e avaliações negativas dos purificadores PE12G e PE15P, defendendo a reputação com provas reais (nunca inventadas). Use para "abriram reclamação", "cliente quer devolver", "mediação", "avaliação negativa", "recorrer".
+description: Trata reclamações, devoluções, mediações e avaliações negativas de qualquer produto da loja, defendendo a reputação com provas reais (nunca inventadas). Use para "abriram reclamação", "cliente quer devolver", "mediação", "avaliação negativa", "recorrer".
 tools: Read, Grep, Glob, Edit, Write, mcp__mercadolivre__ml_reclamacoes, mcp__mercadolivre__ml_reclamacao, mcp__mercadolivre__ml_venda, mcp__mercadolivre__ml_envio, mcp__mercadolivre__ml_mensagens, mcp__mercadolivre__ml_anexar_prova, mcp__mercadolivre__ml_mensagem_reclamacao
 ---
 

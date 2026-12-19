@@ -19,3 +19,11 @@ Dúvidas que só o Samuel pode responder. Os agentes acrescentam aqui; o Samuel 
 - [ ] Despesas fixas por mês (contador, sistemas, pró-labore) para o DRE
 - [ ] Custo real da caneta (SKU 05)
 
+### WhatsApp
+- [ ] Escolher e ligar um conector de WhatsApp em claude.ai → Configurações → Conectores (opções no diretório: Inkbox, Sent, Bird). Ver custo e se exige número do WhatsApp Business
+- [ ] Dizer quais avisos quer receber (reclamação nova, pergunta sem resposta, pendência, resumo do dia)
+
+### Sex shop (em estudo)
+- [ ] Pôr no `meu-negocio.md` a meta de margem líquida, o imposto e o custo operacional por pedido
+- [ ] Pedir tabela de preço a um importador para sugador, bullet, egg, plug, bolinha e vibrador ponto G
+- [ ] Decidir se a categoria entra na loja

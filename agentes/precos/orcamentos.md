@@ -1,6 +1,6 @@
 # Orçamentos (parte do agente `precos`)
 
-Monta orçamentos dos purificadores PE12G e PE15P: unidade, quantidade, kit com refil, frete e promoções.
+Monta orçamentos de qualquer produto da loja: unidade, quantidade, kit (nos purificadores, kit com refil), frete e promoções.
 Segue as regras de ouro do `CLAUDE.md` da raiz.
 
 ## Ferramentas (MCP próprio `mercadolivre`)

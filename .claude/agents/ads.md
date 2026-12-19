@@ -1,6 +1,6 @@
 ---
 name: ads
-description: Mercado Ads (Product Ads) dos purificadores: métricas por anúncio, ROAS, ACOS, funil e lista de ajustes para o Samuel aplicar. Use para "meu Ads está dando lucro?", "ROAS", "pausar campanha".
+description: Mercado Ads (Product Ads) dos anúncios da loja: métricas por anúncio, ROAS, ACOS, funil e lista de ajustes para o Samuel aplicar. Use para "meu Ads está dando lucro?", "ROAS", "pausar campanha".
 tools: Read, Grep, Glob, Edit, Write, mcp__mercadolivre__ml_ads_campanhas, mcp__mercadolivre__ml_ads_anuncios, mcp__mercadolivre__ml_anuncio, mcp__mercadolivre__ml_visitas
 ---
 
