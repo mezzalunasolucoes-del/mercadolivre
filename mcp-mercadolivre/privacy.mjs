@@ -4,7 +4,7 @@
 const PII_KEYS = new Set([
   "email", "phone", "phones", "secondary_phone", "alternative_phone", "receiver_phone",
   "first_name", "last_name", "receiver_name", "identification", "doc_number",
-  "address", "address_line", "street_name", "street_number", "zip_code", "billing_info",
+  "address", "address_line", "receiver_address", "buyer_address", "street_name", "street_number", "zip_code", "billing_info",
 ]);
 
 export const OCULTO = "[oculto]";

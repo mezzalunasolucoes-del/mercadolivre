@@ -1,7 +1,7 @@
 // Cliente da API oficial do Mercado Livre, com renovação automática do token.
 // Sem dependências: usa o fetch do Node 18+.
 
-import { readFile, writeFile, mkdir, chmod } from "node:fs/promises";
+import { readFile, writeFile, mkdir, chmod, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 
@@ -41,7 +41,7 @@ function credentials(saved) {
 // Troca código ou refresh token por um token novo. O refresh token do ML só vale uma vez:
 // o novo precisa ser salvo sempre.
 export async function requestToken(params) {
-  const res = await fetch(`${API_BASE}/oauth/token`, {
+  const res = await chamar("POST", "/oauth/token", `${API_BASE}/oauth/token`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body: new URLSearchParams(params).toString(),
@@ -85,8 +85,48 @@ export async function exchangeCode(code, redirect_uri, creds, code_verifier) {
 
 let cache = null;
 let refreshing = null;
+const FRESCO_MS = 5 * 60 * 1000;
+const fresco = (t, recusado) => t?.access_token && t.access_token !== recusado && t.expires_at - Date.now() > FRESCO_MS;
 
-async function refresh(saved) {
+// Trava entre processos (o servidor do Claude e a triagem agendada usam o mesmo arquivo).
+// O refresh token do ML só vale uma vez: dois processos renovando juntos derrubariam o login.
+async function comTrava(fn) {
+  const trava = `${TOKEN_FILE}.lock`;
+  await mkdir(dirname(TOKEN_FILE), { recursive: true });
+  const inicio = Date.now();
+  for (;;) {
+    try {
+      await writeFile(trava, String(process.pid), { flag: "wx" });
+      break;
+    } catch (e) {
+      if (e.code !== "EEXIST") throw e;
+      const idade = await stat(trava).then((s) => Date.now() - s.mtimeMs).catch(() => 0);
+      if (idade > 30000) {
+        await rm(trava, { force: true }); // processo anterior caiu no meio
+        continue;
+      }
+      if (Date.now() - inicio > 15000) throw new MLError("Outro processo está renovando o login do Mercado Livre. Tente de novo em instantes.", 503);
+      await sleep(150);
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    await rm(trava, { force: true });
+  }
+}
+
+// Renova o token. Antes, relê o arquivo: se outro processo já renovou, usa o token dele
+// (e o refresh token mais novo) em vez de gastar um refresh token velho.
+async function refresh(saved, recusado) {
+  return comTrava(async () => {
+    const disco = await loadTokens();
+    if (fresco(disco, recusado)) return disco;
+    return renovar(disco || saved);
+  });
+}
+
+async function renovar(saved) {
   const creds = credentials(saved);
   const refresh_token = saved?.refresh_token || process.env.ML_REFRESH_TOKEN;
   if (!creds.client_id || !creds.client_secret || !refresh_token) {
@@ -108,10 +148,9 @@ async function refresh(saved) {
 
 export async function session({ force = false } = {}) {
   if (!cache) cache = await loadTokens();
-  const fresh = cache?.access_token && cache.expires_at - Date.now() > 5 * 60 * 1000;
-  if (fresh && !force) return cache;
+  if (!force && fresco(cache)) return cache;
   if (!refreshing) {
-    refreshing = refresh(cache).finally(() => {
+    refreshing = refresh(cache, force ? cache?.access_token : null).finally(() => {
       refreshing = null;
     });
   }
@@ -137,8 +176,24 @@ function buildUrl(path, query) {
   return url;
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const TIMEOUT_MS = Number(process.env.ML_TIMEOUT_MS ?? 30000);
+
+// fetch com prazo. API travada ou sem internet vira MLError legível em vez de travar para sempre.
+// Escrita que passou do prazo pode ter entrado no ML: a mensagem manda conferir antes de repetir.
+async function chamar(method, path, url, init) {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (e) {
+    const conferir = method === "GET" ? "" : " Confira no site do Mercado Livre se a ação entrou antes de repetir.";
+    if (e?.name === "TimeoutError" || e?.name === "AbortError")
+      throw new MLError(`Mercado Livre não respondeu em ${Math.round(TIMEOUT_MS / 1000)} s (${method} ${path}).${conferir}`, 504);
+    throw new MLError(`Sem conexão com o Mercado Livre (${e?.cause?.code || e?.message}).${conferir}`, 0);
+  }
+}
+
 export const RETRY = { max: Number(process.env.ML_RETRY_MAX ?? 3), baseMs: Number(process.env.ML_RETRY_BASE_MS ?? 1000) };
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Espera antes de repetir um 429: respeita Retry-After; senão, backoff exponencial com jitter
 // (recomendação oficial do ML para o erro 429).
@@ -162,7 +217,7 @@ async function parse(res) {
 async function send(method, path, { query, headers, body, contentType }) {
   for (let attempt = 0, renewed = false; ; attempt++) {
     const s = await session();
-    const res = await fetch(buildUrl(path, query), {
+    const res = await chamar(method, path, buildUrl(path, query), {
       method,
       headers: {
         authorization: `Bearer ${s.access_token}`,
@@ -183,7 +238,11 @@ async function send(method, path, { query, headers, body, contentType }) {
     }
     const data = await parse(res);
     if (!res.ok) {
-      const extra = res.status === 429 ? " (limite de chamadas do ML; tente de novo em alguns minutos)" : "";
+      const extra =
+        res.status === 429 ? " (limite de chamadas do ML; tente de novo em alguns minutos)"
+        : res.status === 401 ? " (login recusado mesmo depois de renovar: rode `npm run auth` de novo)"
+        : res.status === 403 ? " (sem permissão: o login precisa ser do usuário ADMINISTRADOR da conta e o app precisa ter as permissões de leitura e escrita)"
+        : "";
       throw new MLError(`Mercado Livre respondeu ${res.status} em ${method} ${path}${extra}`, res.status, data);
     }
     return data;

@@ -43,7 +43,7 @@ async function pegarTrava() {
     await writeFile(ARQ.trava, String(process.pid), { flag: "wx" });
     return true;
   } catch {
-    const idade = Date.now() - (await stat(ARQ.trava)).mtimeMs;
+    const idade = await stat(ARQ.trava).then((s) => Date.now() - s.mtimeMs).catch(() => Infinity); // sumiu no meio: tenta de novo
     if (idade < TRAVA_VELHA_MS) return false;
     await rm(ARQ.trava, { force: true }); // execução anterior morreu: libera
     return pegarTrava();
@@ -70,9 +70,23 @@ export async function rodar() {
       // sem login ou erro geral: avisa e não toca no estado (a próxima rodada compara com a última boa)
       return { codigo: 1, texto: `Triagem falhou: ${e.message}` };
     }
-    const anterior = existsSync(ARQ.estado) ? JSON.parse(await readFile(ARQ.estado, "utf8")).fila : [];
-    const dif = comparar(anterior, r.fila);
-    await writeFile(ARQ.estado, JSON.stringify({ gerado_em: r.gerado_em, fila: r.fila.map((i) => ({ chave: chave(i), prioridade: i.prioridade })) }));
+    // Fonte que falhou não é "zero": seus itens da rodada anterior continuam guardados
+    // (não viram "resolvidos" agora nem "novos" quando a fonte voltar).
+    const falhou = {
+      reclamacao: r.avisos.some((a) => a.startsWith("reclamações:")),
+      pergunta: r.avisos.some((a) => a.startsWith("perguntas:")),
+      mensagem: r.avisos.some((a) => a.startsWith("mensagens:")),
+    };
+    if (falhou.reclamacao && falhou.pergunta && falhou.mensagem) {
+      await log({ resultado: "erro", erro: "nenhuma fonte respondeu", avisos: r.avisos });
+      return { codigo: 1, texto: `Triagem falhou: o Mercado Livre não respondeu em nenhuma fonte. Nada foi comparado.\n${r.avisos.join("\n")}` };
+    }
+    const lido = existsSync(ARQ.estado) ? JSON.parse(await readFile(ARQ.estado, "utf8")).fila : [];
+    const tipoDe = (i) => i.chave.split(":")[0];
+    const guardados = lido.filter((i) => falhou[tipoDe(i)]);
+    const dif = comparar(lido.filter((i) => !falhou[tipoDe(i)]), r.fila);
+    const filaSalva = [...r.fila.map((i) => ({ chave: chave(i), prioridade: i.prioridade })), ...guardados];
+    await writeFile(ARQ.estado, JSON.stringify({ gerado_em: r.gerado_em, fila: filaSalva }));
     await chmod(ARQ.estado, 0o600).catch(() => {});
     const p1Novo = [...dif.novos, ...dif.subiram].some((i) => i.prioridade === 1);
     // Aviso no WhatsApp do Samuel (Evolution API): só contagens, só se configurado. Falha no envio não derruba a triagem.

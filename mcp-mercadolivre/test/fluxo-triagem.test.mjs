@@ -15,8 +15,10 @@ let mock, dir, tokenFile, calls = [];
 let reclamacoes = [{ id: 100 }];
 const futuro = (h) => new Date(Date.now() + h * 3600e3).toISOString();
 
+let fora = new Set(); // fontes simuladas fora do ar
 function route(p) {
   calls.push(p);
+  if ([...fora].some((f) => p.startsWith(f))) return [500, { message: "fora do ar" }];
   if (p === "/post-purchase/v1/claims/search") return [200, { data: reclamacoes }];
   if (/claims\/\d+\/affects-reputation$/.test(p)) return [200, { affects_reputation: p.includes("/100/") ? "affected" : "not_affected" }];
   if (/claims\/\d+\/detail$/.test(p)) return [200, { action_responsible: "seller", due_date: futuro(100) }];
@@ -130,4 +132,27 @@ test("agendador: horários validados, plano com as tarefas certas, aviso só em 
   assert.equal(comandoAviso(0, "ok"), null);
   assert.match(comandoAviso(2, "ALERTA: P1 novo. Fila")[1].at(-1), /urgente/);
   assert.match(comandoAviso(1, "Triagem falhou: it's")[1].at(-1), /it''s/, "aspas escapadas");
+});
+
+test("fonte fora do ar: itens dela não viram resolvidos agora nem novos quando ela volta", async () => {
+  reclamacoes = [{ id: 100 }]; // P1 (afeta a reputação)
+  await rodar(); // estado com a reclamação 100
+  fora = new Set(["/post-purchase"]);
+  let r = await rodar();
+  assert.match(r.saida, /Resolvidos: 0\./, r.saida);
+  assert.match(r.saida, /reclamações:/);
+  fora = new Set();
+  r = await rodar();
+  assert.equal(r.codigo, 0, "a mesma P1 não alerta de novo quando a fonte volta");
+  assert.match(r.saida, /Novos: 0\./);
+});
+
+test("todas as fontes fora do ar: código 1 (aviso na tela) e estado preservado", async () => {
+  const estado = await readFile(join(dir, "triagem-estado.json"), "utf8");
+  fora = new Set(["/post-purchase", "/my/received_questions", "/messages"]);
+  const r = await rodar();
+  fora = new Set();
+  assert.equal(r.codigo, 1, r.saida);
+  assert.match(r.saida, /nenhuma fonte/);
+  assert.equal(await readFile(join(dir, "triagem-estado.json"), "utf8"), estado);
 });
