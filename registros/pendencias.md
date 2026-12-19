@@ -20,7 +20,8 @@ Dúvidas que só o Samuel pode responder. Os agentes acrescentam aqui; o Samuel 
 - [ ] Custo real da caneta (SKU 05)
 
 ### WhatsApp
-- [ ] WhatsApp pela Evolution API: dizer se já tem o servidor da Evolution rodando e preencher o `mcp-mercadolivre/.env` (passo 4 do `mcp-mercadolivre/README.md`). Usar número separado do pessoal
+- [x] WhatsApp pela Evolution API configurado no notebook e testado (19/12/2026)
+- [ ] Fazer o login do Claude Code no notebook (PowerShell → `claude`) para o atendente de orçamentos funcionar
 - [ ] Dizer quais avisos quer receber (reclamação nova, pergunta sem resposta, pendência, resumo do dia)
 
 ### Sex shop (em estudo)

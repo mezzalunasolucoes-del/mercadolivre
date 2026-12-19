@@ -92,6 +92,23 @@ A triagem (`npm run fluxo:triagem`) pode mandar um aviso no seu WhatsApp quando 
 3. Teste: `npm run fluxo:triagem`. Na tela aparece "Aviso enviado no WhatsApp" ou o motivo de não ter enviado.
 4. Quer resumo em toda rodada, mesmo sem urgência? Ponha `WHATSAPP_RESUMO=1`. Para desligar só o WhatsApp: `WHATSAPP_AVISOS=off`.
 
+## Passo 5 (opcional): atendente de orçamentos no WhatsApp
+
+Você manda mensagem do seu WhatsApp para o chip da loja (ex.: "orçamento de 50 caixas 30x20x15") e o atendente pesquisa na internet e responde com os preços mais em conta. Usa o **Claude Code do notebook** com a sua assinatura do claude.ai: não precisa de API paga.
+
+1. Faça o passo 4 (Evolution configurada no `.env`).
+2. Instale o Claude Code: `npm install -g @anthropic-ai/claude-code`. Depois abra o PowerShell, digite `claude` e faça o login com a sua conta do claude.ai (uma vez só).
+3. Ligue o atendente: `npm run atendente`. Deixe a janela aberta. Ctrl+C para parar.
+4. No WhatsApp, mande *ajuda* para o chip da loja para ver os exemplos. *novo* esquece a conversa anterior.
+
+Como é seguro:
+- Só responde ao número de `WHATSAPP_AVISO_NUMERO`. Mensagem de qualquer outra pessoa é ignorada.
+- O Claude chamado pelo atendente só tem **WebSearch e WebFetch**: não lê seus arquivos, não roda comandos, não mexe na loja.
+- O texto do pedido vai pela entrada padrão do programa, sem passar por shell.
+- O log (`logs/atendente.jsonl`, na pasta do token) não guarda o texto das conversas.
+
+Limites: só funciona com o notebook ligado; cada orçamento gasta parte do limite do seu plano do Claude; leva de 1 a 3 minutos. Desligar sem fechar: criar `FLUXOS_DESLIGADOS` na pasta do token ou rodar com `ATENDENTE=off`. Se o Claude Code estiver em outro lugar, informe o caminho em `CLAUDE_BIN` no `.env`.
+
 ## Limites conhecidos
 
 - **Mercado Ads:** só leitura. O Mercado Livre bloqueia mudar campanha por integração. As mudanças continuam sendo feitas à mão no painel.
