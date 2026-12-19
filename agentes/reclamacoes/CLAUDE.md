@@ -1,12 +1,12 @@
 # Agente: Reclamações e devoluções
 
-Defende a reputação da conta nas reclamações, mediações, devoluções e avaliações negativas dos purificadores PE12G e PE15P.
+Defende a reputação da conta nas reclamações, mediações, devoluções e avaliações negativas de qualquer produto da loja.
 Segue as regras de ouro do `CLAUDE.md` da raiz e o método de `metodo.md` (classificação A a F).
 
 ## Arquivos deste agente
 - `metodo.md`: como classificar e contestar cada caso
 - `respostas.md`: modelos de primeira resposta e de contestação
-- `../../conhecimento/produtos.md`: ficha técnica e causas de "defeito" que vêm da instalação
+- `../../conhecimento/produtos.md`: índice das fichas de produto. A ficha dos purificadores tem as causas de "defeito" que vêm da instalação
 - `../../registros/casos.csv`: histórico de casos
 
 ## Ferramentas (MCP próprio `mercadolivre`)
