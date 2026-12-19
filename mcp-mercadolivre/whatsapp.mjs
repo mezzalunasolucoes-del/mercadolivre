@@ -65,6 +65,38 @@ export async function avisarWhatsApp(texto, { env = process.env, fetchFn = fetch
   }
 }
 
+// Lê as últimas mensagens da conversa entre o chip da loja e o número do Samuel (Evolution v2: POST /chat/findMessages).
+// Devolve só as que o Samuel mandou (fromMe=false), do mais antigo para o mais novo: { id, ts, texto, tipo }.
+// Lança erro em falha: quem chama decide (o atendente tenta de novo na próxima volta).
+export async function buscarMensagensDoSamuel({ env = process.env, fetchFn = fetch, quantidade = 20, timeoutMs = 15000 } = {}) {
+  const cfg = configWhatsApp(env);
+  if (!cfg.ok) throw new Error(`WhatsApp ${cfg.motivo}`);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetchFn(`${cfg.url}/chat/findMessages/${encodeURIComponent(cfg.instancia)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", apikey: cfg.chave },
+      body: JSON.stringify({ where: { key: { remoteJid: `${cfg.numero}@s.whatsapp.net` } }, page: 1, offset: quantidade }),
+      signal: ctrl.signal,
+    });
+    if (!r.ok) throw new Error(`Evolution respondeu ${r.status}`);
+    const j = await r.json();
+    const registros = j?.messages?.records || [];
+    return registros
+      .filter((m) => m?.key?.fromMe === false && m.key.remoteJid === `${cfg.numero}@s.whatsapp.net`)
+      .map((m) => ({
+        id: m.key.id || m.id,
+        ts: Number(m.messageTimestamp) || 0,
+        tipo: m.messageType,
+        texto: (m.message?.conversation || m.message?.extendedTextMessage?.text || "").trim(),
+      }))
+      .sort((a, b) => a.ts - b.ts);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Texto do aviso da triagem: só contagens.
 export function textoTriagem(contagem, dif, alerta) {
   return [

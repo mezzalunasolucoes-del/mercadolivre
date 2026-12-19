@@ -71,11 +71,27 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 | **Duplicidade** | Mesma chave `_id` do fluxo C. |
 | **Retentativas, logs, alertas, desligamento** | Iguais aos do fluxo C. |
 
+### Fluxo E: atendente de orçamentos no WhatsApp (pronto e testado com simulação)
+`npm run atendente` → `fluxos/atendente-orcamentos.mjs`
+
+| Campo | Definição |
+|---|---|
+| **Gatilho** | Mensagem do Samuel para o chip da loja. O atendente olha a Evolution a cada 15 s (`/chat/findMessages`, só a conversa com o número do Samuel). |
+| **Entrada** | Texto da mensagem e as 3 últimas trocas (para "e com frete?"). |
+| **Validação** | Só `fromMe=false` vindas do número do Samuel. Mensagem sem texto, maior que 1.500 caracteres ou anterior à primeira execução não é pesquisada. |
+| **Regras** | Prompt de `PROMPT_SISTEMA`: nunca inventar preço, comparar o mesmo produto, calcular total, dizer o frete, perguntar quando o pedido é vago, não comprar nem falar com fornecedor. |
+| **Ação** | Chama o Claude Code do notebook (`claude -p`, assinatura do claude.ai) com só WebSearch e WebFetch, numa pasta vazia, e responde no WhatsApp. Não muda nada na loja. |
+| **Duplicidade** | Guarda os ids já vistos em `atendente-estado.json`; marca como vista **antes** de pesquisar, para não repetir sem parar se cair no meio. Trava `atendente.lock` (com o pid) impede dois atendentes ao mesmo tempo. |
+| **Retentativas** | Falha ao ler a Evolution: tenta de novo, esperando mais a cada falha (até 8x o intervalo). Pesquisa não é repetida às cegas: o erro vai para o Samuel. |
+| **Logs** | `logs/atendente.jsonl` na pasta do token: resultado, motivo e segundos. Sem o texto da conversa. |
+| **Alertas** | Erro de pesquisa (sem login, limite do plano, tempo limite de 8 min) vira mensagem para o Samuel. |
+| **Desligamento** | Ctrl+C, `FLUXOS_DESLIGADOS` na pasta do token, ou `ATENDENTE=off`. |
+
 ## 3. Fora dos fluxos (não aprovado)
 Resposta automática a comprador, mudança de preço ou estoque, mudança em Ads, aceitar devolução, reembolso, acordo, abrir recurso.
 
 ## 4. Testes (ambiente seguro: Mercado Livre simulado, sem tocar na conta real)
-`npm test` em 19/12/2026: **37 testes, 37 passaram**.
+`npm test` em 19/12/2026: **43 testes, 43 passaram**.
 
 | Teste | O que prova | Resultado |
 |---|---|---|
@@ -89,6 +105,8 @@ Resposta automática a comprador, mudança de preço ou estoque, mudança em Ads
 | `fluxo-triagem`: agendador | Horários validados, tarefas certas, caminho com espaço, aviso só em P1 ou erro | ✅ |
 | `whatsapp`: configuração e envio | Endpoint, cabeçalho `apikey`, corpo da Evolution v2; sem config não chama a rede; erro, queda e demora viram motivo | ✅ |
 | `whatsapp`: com a triagem | P1 novo manda 1 aviso sem id de reclamação; rodada repetida não manda; Evolution fora do ar não derruba a triagem | ✅ |
+| `atendente`: leitura e rodada | Só mensagens do Samuel, sem repetir, sem responder antigas, histórico, comandos, falha vira aviso, log sem texto | ✅ |
+| `atendente`: Claude Code | Só WebSearch/WebFetch, texto intacto sem shell, sem login, limite do plano, programa ausente, tempo limite | ✅ |
 | `triagem`, `agentes`, `server`, `auth` | Regras de fila, listas fechadas, prévia sem `confirmado`, 429, dados pessoais, anexos, PKCE | ✅ |
 
 **Ainda não testado com a conta real:** precisa do app do ML criado e do `npm run auth`. O formato de `/messages/unread` ainda não foi conferido na documentação.
