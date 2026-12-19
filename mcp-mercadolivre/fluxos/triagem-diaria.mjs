@@ -5,6 +5,8 @@
 import { readFile, writeFile, appendFile, mkdir, rm, chmod, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { spawnSync } from "node:child_process";
 import { TOKEN_FILE } from "../ml.mjs";
 import { tools } from "../tools.mjs";
 
@@ -98,8 +100,29 @@ function resumo(r, dif, alerta) {
   return linhas.join("\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Aviso na tela do próprio computador (nada sai para a internet). Só no Windows.
+export function comandoAviso(codigo, texto) {
+  if (codigo === 0) return null;
+  const titulo = codigo === 2 ? "Mercado Livre: reclamação urgente (P1)" : "Mercado Livre: triagem falhou";
+  const corpo = texto.split("\n")[0].replace(/'/g, "''").slice(0, 200);
+  const ps = [
+    "Add-Type -AssemblyName System.Windows.Forms",
+    "$n = New-Object System.Windows.Forms.NotifyIcon",
+    "$n.Icon = [System.Drawing.SystemIcons]::Information",
+    "$n.Visible = $true",
+    `$n.ShowBalloonTip(15000, '${titulo}', '${corpo}', 'Warning')`,
+    "Start-Sleep -Seconds 16",
+    "$n.Dispose()",
+  ].join("; ");
+  return ["powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps]];
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const r = await rodar();
   console.log(r.texto);
   process.exitCode = r.codigo;
+  await mkdir(PASTA, { recursive: true }).catch(() => {});
+  await writeFile(join(PASTA, "ultima-triagem.txt"), `${new Date().toLocaleString("pt-BR")}\n${r.texto}\n`).catch(() => {});
+  const aviso = process.argv.includes("--notificar") && process.platform === "win32" && comandoAviso(r.codigo, r.texto);
+  if (aviso) spawnSync(aviso[0], aviso[1], { stdio: "ignore", windowsHide: true });
 }

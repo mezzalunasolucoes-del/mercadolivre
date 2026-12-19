@@ -11,6 +11,10 @@
     "start": "node server.mjs",
     "auth": "node auth.mjs",
     "fluxo:triagem": "node fluxos/triagem-diaria.mjs",
+    "agendar": "node fluxos/agendar.mjs",
+    "agendar:instalar": "node fluxos/agendar.mjs --instalar",
+    "agendar:remover": "node fluxos/agendar.mjs --remover",
+    "agendar:status": "node fluxos/agendar.mjs --status",
     "test": "node --test test/*.test.mjs"
   }
 }
