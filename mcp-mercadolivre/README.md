@@ -79,6 +79,8 @@ Para testar, peça: "lista as perguntas sem resposta".
 | `ml_anexar_prova` | Envia foto ou PDF de prova para a reclamação (JPG, PNG ou PDF, até 5 MB) | **sim** |
 | `ml_ads_campanhas` / `ml_ads_anuncios` | Mercado Ads: impressões, cliques, CTR, custo, ACOS, ROAS | não |
 | `ml_triagem` | Fila do dia: reclamações abertas, perguntas sem resposta e mensagens não lidas, com prioridade P1/P2/P3 e agente dono (usada pela `sentinela`) | não |
+
+Fluxos automáticos (triagem diária, desligamento, logs): veja `FLUXOS.md`.
 | `ml_consulta` | Consulta livre (só leitura) em qualquer endpoint da API | não |
 
 ## Limites conhecidos
