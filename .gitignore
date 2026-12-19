@@ -1,2 +1,6 @@
 tokens.json
 .env
+# Repositório público: registros da loja ficam só no computador
+registros/*.csv
+!registros/*.exemplo.csv
+.claude/skills/raio-x-mercado-livre/meu-negocio.md

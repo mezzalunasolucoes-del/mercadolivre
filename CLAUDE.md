@@ -42,6 +42,15 @@ Pedido que mistura setores: divida e junte as respostas numa só, com o veredito
 5. **Não fale mal do comprador** nem o acuse. Mostre os fatos e as orientações do fabricante.
 6. **Dúvida que só o Samuel sabe** (estoque, prazo de envio, custo, desconto possível): registre em `registros/pendencias.md` e avise na resposta. Não há integração com WhatsApp neste projeto.
 
+## Repositório público: o que nunca vai para o GitHub
+
+O repositório é **público**. Nunca coloque em arquivo rastreado pelo git, nem em mensagem de commit: custo, margem, faturamento, lucro, gasto de Ads, alíquota, número de vendas, dados de comprador (nome, apelido, endereço, id de pedido ou de reclamação), telefone ou e-mail do Samuel, chaves e tokens.
+
+- Números do negócio: `.claude/skills/raio-x-mercado-livre/meu-negocio.md` (fora do GitHub).
+- Registros da loja: `registros/casos.csv`, `registros/ads.csv`, `registros/historico.csv` (fora do GitHub). Se o arquivo não existir, crie copiando o `.exemplo.csv` do lado.
+- `registros/pendencias.md` vai para o GitHub: escreva as perguntas **sem valores**.
+- Antes de cada commit, confira com `git diff --cached` se nada disso entrou.
+
 ## Formato de entrega
 
 ```
