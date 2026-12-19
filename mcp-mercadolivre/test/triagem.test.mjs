@@ -126,3 +126,25 @@ test("ml_triagem: fila completa, falha parcial vira aviso, nada é escrito", asy
   assert.ok(!JSON.stringify(data).includes("x@y.z"), "sem dados pessoais");
   assert.equal(calls.filter((p) => /answers|send-message|attachments/.test(p)).length, 0, "só leitura");
 });
+
+test("cálculo de prazo nos limites exatos (exemplos para o Samuel conferir)", async () => {
+  const { priorizarReclamacao, priorizarPergunta } = await import("../triagem.mjs");
+  const agora = new Date("2026-12-19T12:00:00Z").getTime();
+  const min = (m) => new Date(agora + m * 60000).toISOString();
+  const rec = (due, quem = "seller", afeta = "not_affected") => priorizarReclamacao({ id: 1, afeta: { affects_reputation: afeta }, detalhe: { action_responsible: quem, due_date: due } }, agora);
+  const casos = [
+    [rec(min(48 * 60)), 1, "vence em exatamente 48 h: urgente"],
+    [rec(min(48 * 60 + 2)), 2, "vence em 48 h e 2 min: não urgente"],
+    [rec(min(-60)), 1, "venceu há 1 h e é a vez do vendedor: urgente"],
+    [rec(min(60), "buyer"), 2, "vence em 1 h mas é a vez do comprador: não urgente"],
+    [rec(min(500 * 60), "mediator", "affected"), 1, "prazo longe, mas afeta a reputação: urgente"],
+    [rec("data-quebrada"), 2, "data inválida: não urgente, prazo —"],
+  ];
+  for (const [r, p, txt] of casos) assert.equal(r.prioridade, p, txt);
+  assert.equal(rec("data-quebrada").horas_para_o_prazo, null);
+  assert.equal(rec(min(-60)).horas_para_o_prazo, -1);
+  const perg = (m) => priorizarPergunta({ id: 2, date_created: min(-m) }, agora);
+  assert.equal(perg(12 * 60).prioridade, 3, "exatamente 12 h: ainda nova");
+  assert.equal(perg(12 * 60 + 2).prioridade, 2, "12 h e 2 min: atrasada");
+  assert.equal(perg(12 * 60 + 2).idade_horas, 12, "mostra 12 h (arredondado), mas já conta como atrasada");
+});

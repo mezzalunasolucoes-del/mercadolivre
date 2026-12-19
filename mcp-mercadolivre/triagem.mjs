@@ -10,8 +10,11 @@ export const REGRAS = {
   perguntaAtrasadaHoras: 12, // pergunta sem resposta há mais de 12 h é P2
 };
 
-const horasEntre = (de, ate) => (de ? Math.round(((ate - new Date(de).getTime()) / HORA) * 10) / 10 : null);
-const horasAte = (data, agora) => (data ? Math.round(((new Date(data).getTime() - agora) / HORA) * 10) / 10 : null);
+// Horas exatas para comparar; arredondado (0,1 h) só para mostrar. Data inválida vira null ("—").
+const horas = (ms) => (Number.isFinite(ms) ? ms / HORA : null);
+const horasEntre = (de, ate) => (de ? horas(ate - new Date(de).getTime()) : null);
+const horasAte = (data, agora) => (data ? horas(new Date(data).getTime() - agora) : null);
+const mostrar = (h) => (h === null ? null : Math.round(h * 10) / 10);
 
 export function priorizarReclamacao(c, agora) {
   const afeta = c.afeta?.affects_reputation;
@@ -23,7 +26,7 @@ export function priorizarReclamacao(c, agora) {
   if (afeta === "affected") motivos.push("afeta a reputação");
   if (incentivo) motivos.push("respondendo bem em 48 h não afeta a reputação");
   if (responsavel === "seller" && faltam !== null && faltam <= REGRAS.prazoUrgenteHoras)
-    motivos.push(`ação do vendedor vence em ${faltam} h`);
+    motivos.push(`ação do vendedor vence em ${mostrar(faltam)} h`);
   return {
     prioridade: motivos.length ? 1 : 2,
     tipo: "reclamacao",
@@ -31,7 +34,7 @@ export function priorizarReclamacao(c, agora) {
     agente: "reclamacoes",
     motivo: motivos.join("; ") || "reclamação aberta",
     prazo,
-    horas_para_o_prazo: faltam,
+    horas_para_o_prazo: mostrar(faltam),
     quem_age: responsavel ?? null,
   };
 }
@@ -44,9 +47,9 @@ export function priorizarPergunta(q, agora) {
     tipo: "pergunta",
     id: String(q.id),
     agente: "atendimento",
-    motivo: atrasada ? `sem resposta há ${idade} h` : "pergunta nova",
+    motivo: atrasada ? `sem resposta há ${mostrar(idade)} h` : "pergunta nova",
     item_id: q.item_id,
-    idade_horas: idade,
+    idade_horas: mostrar(idade),
   };
 }
 

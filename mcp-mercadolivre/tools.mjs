@@ -18,7 +18,18 @@ const CONFIRM = {
     description:
       "true só depois do 'sim' explícito do Samuel. Sem true, a ferramenta só mostra a prévia e não muda nada.",
   },
+  repetir: {
+    type: "boolean",
+    description: "Só para enviar DE PROPÓSITO a mesma ação de novo em menos de 10 minutos (com novo 'sim' do Samuel).",
+  },
 };
+
+// Trava contra envio em dobro: a mesma escrita (mesmos parâmetros) não sai duas vezes em 10 minutos,
+// nem duas ao mesmo tempo. Protege contra repetição depois de erro de prazo ou "sim" dado duas vezes.
+export const JANELA_DUPLICIDADE_MS = 10 * 60 * 1000;
+const enviados = new Map();
+const chaveEscrita = (name, args) =>
+  name + JSON.stringify(Object.keys(args).filter((k) => k !== "confirmado" && k !== "repetir").sort().map((k) => [k, args[k]]));
 
 function defineTool({ name, description, props = {}, required = [], write = false, run }) {
   return {
@@ -39,7 +50,23 @@ function defineTool({ name, description, props = {}, required = [], write = fals
           if (args.confirmado !== true) {
             return { previa: plan.preview, aviso: "Nada foi enviado. Peça o 'sim' do Samuel e chame de novo com confirmado=true." };
           }
-          return run(args, true);
+          const chave = chaveEscrita(name, args);
+          const antes = enviados.get(chave);
+          if (antes && !args.repetir && (antes === "enviando" || Date.now() - antes < JANELA_DUPLICIDADE_MS)) {
+            const quando = antes === "enviando" ? "está sendo enviada agora" : `já foi enviada há ${Math.max(1, Math.round((Date.now() - antes) / 60000))} min`;
+            throw new Error(`Esta mesma ação ${quando}. Confira no Mercado Livre se entrou. Para enviar de novo de propósito, peça novo 'sim' ao Samuel e use repetir=true.`);
+          }
+          enviados.set(chave, "enviando");
+          try {
+            const r = await run(args, true);
+            enviados.set(chave, Date.now());
+            return r;
+          } catch (e) {
+            // erro de prazo ou de conexão: pode ter entrado no ML, então continua travado
+            if (e?.status === 504 || e?.status === 0) enviados.set(chave, Date.now());
+            else enviados.delete(chave);
+            throw e;
+          }
         }
       : run,
   };
@@ -86,6 +113,8 @@ async function advertiserId(given) {
   if (!adv) throw new Error("Nenhuma conta de Product Ads encontrada para este vendedor.");
   return adv.advertiser_id;
 }
+
+const CABECALHOS_CONSULTA = new Set(["api-version", "x-format-new", "accept-language"]);
 
 export const tools = [
   // ---------- Conta ----------
@@ -501,7 +530,9 @@ export const tools = [
     },
     required: ["caminho"],
     run: async ({ caminho, parametros, cabecalhos }) => {
-      if (/oauth/i.test(caminho)) throw new Error("Caminho não permitido.");
+      if (/oauth/i.test(decodeURIComponent(caminho))) throw new Error("Caminho não permitido.");
+      const fora = Object.keys(cabecalhos || {}).filter((k) => !CABECALHOS_CONSULTA.has(k.toLowerCase()));
+      if (fora.length) throw new Error(`Cabeçalho não permitido: ${fora.join(", ")}. Permitidos: ${[...CABECALHOS_CONSULTA].join(", ")}.`);
       return api("GET", caminho, { query: parametros, headers: cabecalhos });
     },
   }),
