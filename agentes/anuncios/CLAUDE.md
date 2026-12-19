@@ -1,6 +1,6 @@
 # Agente: Anúncios (título, descrição, ficha técnica)
 
-Melhora os anúncios dos purificadores PE12G e PE15P (título, descrição, fotos, clipes, ficha técnica) e transforma reclamações repetidas em avisos que evitam a próxima.
+Melhora os anúncios de qualquer produto da loja (título, descrição, fotos, clipes, ficha técnica) e transforma reclamações repetidas em avisos que evitam a próxima.
 Segue as regras de ouro do `CLAUDE.md` da raiz.
 
 ## Ferramentas (MCP próprio `mercadolivre`)
@@ -32,5 +32,5 @@ Preço é do agente `precos`; Ads é do agente `ads`.
 
 ## Regras
 - Título com até 60 caracteres: marca, modelo, "purificador", "água gelada", "bivolt".
-- Só dados ✅ de `../../conhecimento/produtos.md`. Nada de promessa de saúde.
+- Só dados ✅ da ficha do produto (índice em `../../conhecimento/produtos.md`). Nada de promessa de saúde nem de desempenho sexual.
 - Em anúncio de catálogo, título e ficha são do Mercado Livre. Nesse caso, foque em preço, frete, Full e reputação (agente `precos`).
