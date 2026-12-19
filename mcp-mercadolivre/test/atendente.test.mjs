@@ -1,7 +1,7 @@
 // Atendente de orçamentos: rodada com WhatsApp e Claude simulados, leitura de mensagens e chamada do Claude Code.
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, chmod, readFile } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -103,17 +103,16 @@ test("rodada: fluxo completo com WhatsApp e Claude simulados", async () => {
   assert.ok(!JSON.stringify(log).includes("Acqua"), "log não guarda o texto das mensagens");
 });
 
-// Claude Code simulado: um script que lê a entrada e confere os argumentos.
+// Claude Code simulado: um script rodado pelo Node (funciona também no Windows) que lê a entrada e confere os argumentos.
 async function falsoClaude(corpo) {
   const arq = join(dir, `falso-claude-${Math.random().toString(36).slice(2)}.mjs`);
-  await writeFile(arq, `#!/usr/bin/env node\n${corpo}\n`);
-  await chmod(arq, 0o755);
-  return arq;
+  await writeFile(arq, `${corpo}\n`);
+  return { bin: process.execPath, binArgs: [arq] };
 }
 
 test("pesquisarComClaude: só WebSearch/WebFetch, pedido pela entrada padrão", async () => {
-  const bin = await falsoClaude(`let e="";process.stdin.on("data",c=>e+=c).on("end",()=>{const a=process.argv.slice(2);const i=a.indexOf("--tools");process.stdout.write(JSON.stringify({tools:a[i+1],allowed:a[a.indexOf("--allowedTools")+1],p:a.includes("-p"),entrada:e}));});`);
-  const r = await A.pesquisarComClaude("orçamento \"teste\" & | ; $(x)", { bin, cwd: join(dir, "vazia") });
+  const falso = await falsoClaude(`let e="";process.stdin.on("data",c=>e+=c).on("end",()=>{const a=process.argv.slice(2);const i=a.indexOf("--tools");process.stdout.write(JSON.stringify({tools:a[i+1],allowed:a[a.indexOf("--allowedTools")+1],p:a.includes("-p"),entrada:e}));});`);
+  const r = await A.pesquisarComClaude("orçamento \"teste\" & | ; $(x)", { ...falso, cwd: join(dir, "vazia") });
   assert.equal(r.ok, true, r.motivo);
   const j = JSON.parse(r.texto);
   assert.equal(j.tools, "WebSearch,WebFetch");
@@ -124,12 +123,12 @@ test("pesquisarComClaude: só WebSearch/WebFetch, pedido pela entrada padrão", 
 
 test("pesquisarComClaude: sem login, limite de uso, programa ausente e demora", async () => {
   const semLogin = await falsoClaude(`process.stdin.resume();process.stdin.on("end",()=>{process.stderr.write("Invalid API key · Please run /login");process.exit(1);});`);
-  assert.match((await A.pesquisarComClaude("x", { bin: semLogin })).motivo, /não está logado/);
+  assert.match((await A.pesquisarComClaude("x", { ...semLogin })).motivo, /não está logado/);
   const limite = await falsoClaude(`process.stdin.resume();process.stdin.on("end",()=>{process.stdout.write("Claude usage limit reached");process.exit(1);});`);
-  assert.match((await A.pesquisarComClaude("x", { bin: limite })).motivo, /limite de uso/);
+  assert.match((await A.pesquisarComClaude("x", { ...limite })).motivo, /limite de uso/);
   assert.match((await A.pesquisarComClaude("x", { bin: join(dir, "nao-existe") })).motivo, /não consegui abrir o Claude Code/);
   const lento = await falsoClaude(`setTimeout(()=>{},60000);`);
-  assert.match((await A.pesquisarComClaude("x", { bin: lento, limiteMs: 200 })).motivo, /tempo limite/);
+  assert.match((await A.pesquisarComClaude("x", { ...lento, limiteMs: 200 })).motivo, /tempo limite/);
 });
 
 test("início automático: arquivos .cmd e .vbs certos, caminho com espaço, acento recusado", async () => {

@@ -108,7 +108,8 @@ async function pegarTrava() {
 
 // ---------- Claude Code ----------
 // Chama o Claude Code em modo não interativo. O pedido vai pela entrada padrão (nada passa por shell).
-export function pesquisarComClaude(pedido, { bin = CLAUDE_BIN, limiteMs = LIMITE_PESQUISA_MS, cwd } = {}) {
+// binArgs: argumentos antes dos do Claude (os testes usam para rodar um Claude falso com o Node, também no Windows).
+export function pesquisarComClaude(pedido, { bin = CLAUDE_BIN, binArgs = [], limiteMs = LIMITE_PESQUISA_MS, cwd } = {}) {
   const pastaVazia = cwd || join(tmpdir(), "atendente-orcamentos");
   mkdirSync(pastaVazia, { recursive: true });
   const args = [
@@ -122,7 +123,7 @@ export function pesquisarComClaude(pedido, { bin = CLAUDE_BIN, limiteMs = LIMITE
   ];
   return new Promise((resolve) => {
     let saida = "", erro = "", acabou = false;
-    const filho = spawn(bin, args, { cwd: pastaVazia, shell: false, windowsHide: true });
+    const filho = spawn(bin, [...binArgs, ...args], { cwd: pastaVazia, shell: false, windowsHide: true });
     const timer = setTimeout(() => {
       if (acabou) return;
       acabou = true;
