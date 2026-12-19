@@ -98,7 +98,7 @@ Você manda mensagem do seu WhatsApp para o chip da loja (ex.: "orçamento de 50
 
 1. Faça o passo 4 (Evolution configurada no `.env`).
 2. Instale o Claude Code: `npm install -g @anthropic-ai/claude-code`. Depois abra o PowerShell, digite `claude` e faça o login com a sua conta do claude.ai (uma vez só).
-3. Ligue o atendente: `npm run atendente`. Deixe a janela aberta. Ctrl+C para parar.
+3. Ligue o atendente para abrir sozinho sempre que você entrar no Windows: `npm run atendente:auto` (já abre na hora, sem janela). Ver se está rodando: `npm run atendente:status`. Tirar: `npm run atendente:remover`. Para testar com janela aberta: `npm run atendente` (Ctrl+C para parar).
 4. No WhatsApp, mande *ajuda* para o chip da loja para ver os exemplos. *novo* esquece a conversa anterior.
 
 Como é seguro:

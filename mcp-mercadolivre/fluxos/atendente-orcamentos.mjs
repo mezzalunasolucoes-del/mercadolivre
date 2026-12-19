@@ -25,11 +25,12 @@ const LIMITE_PESQUISA_MS = Number(process.env.ATENDENTE_LIMITE_MS ?? 8 * 60 * 10
 const TAMANHO_MAX_PEDIDO = 1500; // caracteres
 const TAMANHO_PARTE = 3500; // o WhatsApp aceita mais, mas mensagens menores leem melhor
 
+// No Windows: instalação pelo npm (caminho fixo) ou, se não existir, o claude.exe do PATH
+// (instalador oficial, em %USERPROFILE%\.local\bin).
+const CLAUDE_NPM_WIN = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "npm", "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
 export const CLAUDE_BIN =
   process.env.CLAUDE_BIN ||
-  (process.platform === "win32"
-    ? join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "npm", "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe")
-    : "claude");
+  (process.platform === "win32" ? (existsSync(CLAUDE_NPM_WIN) ? CLAUDE_NPM_WIN : "claude.exe") : "claude");
 
 export const PROMPT_SISTEMA = `Você é o funcionário de orçamentos do Samuel, que vende no Mercado Livre. Ele fala com você pelo WhatsApp.
 Tarefa: quando ele pedir um orçamento, pesquise na internet (Google, Mercado Livre, Shopee, Amazon, Magalu, sites de atacado e de fabricantes) e ache os preços MAIS EM CONTA do item pedido, no Brasil.

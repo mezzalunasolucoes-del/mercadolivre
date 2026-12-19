@@ -76,7 +76,7 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 
 | Campo | Definição |
 |---|---|
-| **Gatilho** | Mensagem do Samuel para o chip da loja. O atendente olha a Evolution a cada 15 s (`/chat/findMessages`, só a conversa com o número do Samuel). |
+| **Gatilho** | Abre sozinho, sem janela, quando o Samuel entra no Windows (`npm run atendente:auto`: arquivo na pasta Inicializar; `atendente:status` mostra se está rodando; `atendente:remover` tira). Mensagem do Samuel para o chip da loja: o atendente olha a Evolution a cada 15 s (`/chat/findMessages`, só a conversa com o número do Samuel). |
 | **Entrada** | Texto da mensagem e as 3 últimas trocas (para "e com frete?"). |
 | **Validação** | Só `fromMe=false` vindas do número do Samuel. Mensagem sem texto, maior que 1.500 caracteres ou anterior à primeira execução não é pesquisada. |
 | **Regras** | Prompt de `PROMPT_SISTEMA`: nunca inventar preço, comparar o mesmo produto, calcular total, dizer o frete, perguntar quando o pedido é vago, não comprar nem falar com fornecedor. |
@@ -85,7 +85,7 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 | **Retentativas** | Falha ao ler a Evolution: tenta de novo, esperando mais a cada falha (até 8x o intervalo). Pesquisa não é repetida às cegas: o erro vai para o Samuel. |
 | **Logs** | `logs/atendente.jsonl` na pasta do token: resultado, motivo e segundos. Sem o texto da conversa. |
 | **Alertas** | Erro de pesquisa (sem login, limite do plano, tempo limite de 8 min) vira mensagem para o Samuel. |
-| **Desligamento** | Ctrl+C, `FLUXOS_DESLIGADOS` na pasta do token, ou `ATENDENTE=off`. |
+| **Desligamento** | `npm run atendente:remover` (tira do início automático), `FLUXOS_DESLIGADOS` na pasta do token (pausa sem desinstalar), `ATENDENTE=off`, ou Ctrl+C quando aberto na janela. |
 
 ## 3. Fora dos fluxos (não aprovado)
 Resposta automática a comprador, mudança de preço ou estoque, mudança em Ads, aceitar devolução, reembolso, acordo, abrir recurso.

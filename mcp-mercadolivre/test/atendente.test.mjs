@@ -131,3 +131,13 @@ test("pesquisarComClaude: sem login, limite de uso, programa ausente e demora", 
   const lento = await falsoClaude(`setTimeout(()=>{},60000);`);
   assert.match((await A.pesquisarComClaude("x", { bin: lento, limiteMs: 200 })).motivo, /tempo limite/);
 });
+
+test("início automático: arquivos .cmd e .vbs certos, caminho com espaço, acento recusado", async () => {
+  const { caminhos, arquivos } = await import("../fluxos/atendente-auto.mjs");
+  const c = caminhos({ pasta: "C:\\Users\\x\\.config\\mcp-mercadolivre", appdata: "C:\\Users\\x\\AppData\\Roaming", node: "C:\\node\\node.exe", script: "C:\\Users\\x\\Mercado livre\\a.mjs" });
+  assert.match(c.vbs, /Start Menu\\Programs\\Startup\\MercadoLivre-atendente\.vbs$/);
+  const f = arquivos(c);
+  assert.equal(f.cmd, '@echo off\r\n"C:\\node\\node.exe" "C:\\Users\\x\\Mercado livre\\a.mjs" >> "C:\\Users\\x\\.config\\mcp-mercadolivre\\logs\\atendente-saida.txt" 2>&1\r\n');
+  assert.equal(f.vbs, 'Set sh = CreateObject("WScript.Shell")\r\nsh.Run """C:\\Users\\x\\.config\\mcp-mercadolivre\\atendente.cmd""", 0, False\r\n', "0 = sem janela");
+  assert.throws(() => arquivos({ ...c, script: "C:\\Users\\João\\a.mjs" }), /acento/);
+});
