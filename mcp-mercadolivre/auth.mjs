@@ -10,7 +10,7 @@
 // Os tokens ficam em ~/.config/mcp-mercadolivre/tokens.json (fora do projeto).
 
 import { createInterface } from "node:readline/promises";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,9 +42,20 @@ const ask = async (q, fallback) => {
   return (await rl.question(q)).trim() || fallback || "";
 };
 
-function authUrl(client_id, redirect_uri, state) {
+// PKCE (S256). É opcional no ML, mas obrigatório se o app tiver PKCE ligado. ML_PKCE=0 desliga.
+const PKCE = process.env.ML_PKCE !== "0";
+const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function newPkce() {
+  if (!PKCE) return {};
+  const verifier = b64url(randomBytes(48));
+  return { verifier, challenge: b64url(createHash("sha256").update(verifier).digest()) };
+}
+
+function authUrl(client_id, redirect_uri, state, challenge) {
   const url = new URL(`${AUTH_BASE}/authorization`);
-  url.search = new URLSearchParams({ response_type: "code", client_id, redirect_uri, state }).toString();
+  const q = { response_type: "code", client_id, redirect_uri, state };
+  if (challenge) Object.assign(q, { code_challenge: challenge, code_challenge_method: "S256" });
+  url.search = new URLSearchParams(q).toString();
   return url.toString();
 }
 
@@ -62,12 +73,12 @@ function parseCode(pasted, expectedState) {
   return code;
 }
 
-async function finish(code, redirect_uri, creds) {
-  const saved = await exchangeCode(code, redirect_uri, creds);
+async function finish(code, redirect_uri, creds, verifier) {
+  const saved = await exchangeCode(code, redirect_uri, creds, verifier);
   const me = await api("GET", "/users/me");
   rmSync(PENDING, { force: true });
   console.log(`\nPronto. Conectado como ${me.nickname} (id ${saved.user_id}).`);
-  console.log("O token renova sozinho. Só repita o login se ficar 6 meses sem usar ou se trocar a chave do app.\n");
+  console.log("O token renova sozinho. Só repita o login se ficar 4 meses sem usar ou se trocar a chave do app.\n");
 }
 
 async function main() {
@@ -77,10 +88,11 @@ async function main() {
     const client_id = process.env.ML_CLIENT_ID;
     if (!client_id) throw new Error("Falta ML_CLIENT_ID no arquivo mcp-mercadolivre/.env.");
     const state = randomBytes(8).toString("hex");
+    const pkce = newPkce();
     mkdirSync(dirname(PENDING), { recursive: true });
-    writeFileSync(PENDING, JSON.stringify({ state, redirect_uri }));
-    console.log("Abra este link logado na conta da loja e clique em Permitir:\n");
-    console.log(authUrl(client_id, redirect_uri, state));
+    writeFileSync(PENDING, JSON.stringify({ state, redirect_uri, verifier: pkce.verifier }), { mode: 0o600 });
+    console.log("Abra este link logado na conta da loja (usuário ADMINISTRADOR, não colaborador) e clique em Permitir:\n");
+    console.log(authUrl(client_id, redirect_uri, state, pkce.challenge));
     console.log("\nDepois copie o endereço inteiro da barra (tem ?code=...).");
     return;
   }
@@ -94,7 +106,7 @@ async function main() {
       pending = JSON.parse(readFileSync(PENDING, "utf8"));
     } catch {}
     const code = parseCode(flag("--code") || "", pending.state);
-    return finish(code, pending.redirect_uri || redirect_uri, { client_id, client_secret });
+    return finish(code, pending.redirect_uri || redirect_uri, { client_id, client_secret }, pending.verifier);
   }
 
   console.log("\nLogin do MCP do Mercado Livre\n");
@@ -104,12 +116,13 @@ async function main() {
   const uri = process.env.ML_REDIRECT_URI || (await ask("URI de redirect cadastrada no app [https://localhost]: ", "https://localhost"));
   if (!client_id || !client_secret) throw new Error("Faltou o App ID ou a chave secreta.");
   const state = randomBytes(8).toString("hex");
-  console.log("\n1) Abra este link no navegador, logado na conta da loja, e clique em Permitir:\n");
-  console.log("   " + authUrl(client_id, uri, state) + "\n");
+  const pkce = newPkce();
+  console.log("\n1) Abra este link no navegador, logado na conta da loja (usuário ADMINISTRADOR), e clique em Permitir:\n");
+  console.log("   " + authUrl(client_id, uri, state, pkce.challenge) + "\n");
   console.log("2) O navegador vai para uma página que pode dar erro. Tudo bem.");
   console.log("   Copie o endereço inteiro da barra (tem ?code=...) e cole aqui.\n");
   const code = parseCode(await ask("Endereço ou código: "), state);
-  return finish(code, uri, { client_id, client_secret });
+  return finish(code, uri, { client_id, client_secret }, pkce.verifier);
 }
 
 try {

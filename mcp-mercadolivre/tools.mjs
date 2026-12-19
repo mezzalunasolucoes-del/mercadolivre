@@ -1,7 +1,9 @@
 // Ferramentas do MCP. Leitura roda direto. Escrita exige confirmado=true;
 // sem isso devolve uma prévia do que seria enviado e não muda nada.
 
-import { api, userId } from "./ml.mjs";
+import { readFile, stat } from "node:fs/promises";
+import { basename, extname } from "node:path";
+import { api, userId, upload } from "./ml.mjs";
 
 const str = (description) => ({ type: "string", description });
 const num = (description) => ({ type: "number", description });
@@ -47,6 +49,18 @@ const ITEM_FIELDS = [
   "listing_type_id", "catalog_listing", "category_id", "permalink", "health", "date_created", "last_updated",
 ];
 const slimItem = (it) => Object.fromEntries(ITEM_FIELDS.filter((k) => k in it).map((k) => [k, it[k]]));
+
+// Regras oficiais de anexo em reclamação: JPG, PNG ou PDF; até 5 MB; nome com até 125
+// caracteres, só letras, números, ponto, hífen e sublinhado.
+const PROVA_TIPOS = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".pdf": "application/pdf" };
+export async function lerProva(caminho) {
+  const mime = PROVA_TIPOS[extname(caminho).toLowerCase()];
+  if (!mime) throw new Error("Formato não aceito. Use JPG, PNG ou PDF (vídeo não é aceito: tire fotos dos quadros principais).");
+  const info = await stat(caminho);
+  if (info.size > 5 * 1024 * 1024) throw new Error("Arquivo maior que 5 MB.");
+  const filename = basename(caminho).replace(/[^a-zA-Z0-9_.-]/g, "_").slice(-125);
+  return { bytes: await readFile(caminho), filename, mime, size: info.size };
+}
 
 async function multigetItems(ids, attributes) {
   const out = [];
@@ -175,20 +189,25 @@ export const tools = [
   // ---------- Perguntas ----------
   defineTool({
     name: "ml_perguntas",
-    description: "Perguntas de compradores nos anúncios. Padrão: só as sem resposta, mais antigas primeiro.",
+    description: "Perguntas recebidas nos anúncios do vendedor. Padrão: só as sem resposta, mais antigas primeiro.",
     props: {
-      status: str("UNANSWERED (padrão), ANSWERED ou vazio para todas."),
+      status: str("UNANSWERED (padrão), ANSWERED ou TODAS."),
       item_id: str("Filtrar por um anúncio (opcional)."),
       ...PAGE,
     },
     run: async ({ status = "UNANSWERED", item_id, limit = 50, offset = 0 }) => {
-      const id = await userId();
-      const r = await api("GET", "/questions/search", {
-        query: { seller_id: id, status, item: item_id, limit, offset, api_version: 4, sort_fields: "date_created", sort_types: "ASC" },
+      // Endpoint documentado: /my/received_questions/search. O filtro de status é aplicado aqui
+      // também, porque a documentação não garante que o parâmetro seja aceito.
+      const r = await api("GET", "/my/received_questions/search", {
+        query: { status: status === "TODAS" ? undefined : status, item: item_id, limit, offset, api_version: 4 },
       });
+      const all = (r.questions || [])
+        .filter((q) => status === "TODAS" || q.status === status)
+        .filter((q) => !item_id || q.item_id === item_id)
+        .sort((x, y) => String(x.date_created).localeCompare(String(y.date_created)));
       return {
         total: r.total,
-        perguntas: (r.questions || []).map((q) => ({
+        perguntas: all.map((q) => ({
           id: q.id,
           item_id: q.item_id,
           data: q.date_created,
@@ -308,27 +327,33 @@ export const tools = [
     name: "ml_reclamacoes",
     description: "Reclamações e mediações do vendedor. Padrão: abertas.",
     props: { status: str("opened (padrão) ou closed."), ...PAGE },
-    run: async ({ status = "opened", limit = 30, offset = 0 }) =>
-      api("GET", "/post-purchase/v1/claims/search", { query: { status, limit, offset, sort: "date_created:desc" } }),
+    run: async ({ status = "opened", limit = 30, offset = 0 }) => {
+      // Filtros como no exemplo oficial: vendedor como respondent + status.
+      const id = await userId();
+      return api("GET", "/post-purchase/v1/claims/search", {
+        query: { "players.user_id": id, "players.role": "respondent", status, limit, offset },
+      });
+    },
   }),
   defineTool({
     name: "ml_reclamacao",
-    description: "Tudo de uma reclamação: dados, detalhe, motivo, se afeta a reputação, resoluções esperadas e mensagens.",
+    description: "Tudo de uma reclamação: dados, detalhe, motivo, se afeta a reputação, mensagens, histórico de status e de ações, e devolução.",
     props: { claim_id: str("Id da reclamação.") },
     required: ["claim_id"],
     run: async ({ claim_id }) => {
       const base = `/post-purchase/v1/claims/${claim_id}`;
       const opt = (p) => api("GET", p).catch((e) => ({ erro: e.message, resposta: e.body }));
-      const [claim, detalhe, afeta_reputacao, resolucoes, mensagens, devolucao] = await Promise.all([
+      const [claim, detalhe, afeta_reputacao, mensagens, historico_status, historico_acoes, devolucao] = await Promise.all([
         api("GET", base),
         opt(`${base}/detail`),
         opt(`${base}/affects-reputation`),
-        opt(`${base}/expected-resolutions`),
         opt(`${base}/messages`),
+        opt(`${base}/status-history`),
+        opt(`${base}/actions-history`),
         opt(`/post-purchase/v2/claims/${claim_id}/returns`),
       ]);
       const motivo = claim.reason_id ? await opt(`/post-purchase/v1/claims/reasons/${claim.reason_id}`) : null;
-      return { claim, motivo, detalhe, afeta_reputacao, resolucoes, mensagens, devolucao };
+      return { claim, motivo, detalhe, afeta_reputacao, mensagens, historico_status, historico_acoes, devolucao };
     },
   }),
   defineTool({
@@ -339,14 +364,35 @@ export const tools = [
       claim_id: str("Id da reclamação."),
       para: str("complainant (comprador) ou mediator (mediador)."),
       texto: str("Mensagem com os fatos, sem acusar o comprador."),
+      anexos: {
+        type: "array",
+        items: { type: "string" },
+        description: "Nomes de arquivo devolvidos por ml_anexar_prova (opcional).",
+      },
     },
     required: ["claim_id", "para", "texto"],
-    run: async ({ claim_id, para, texto }, go) => {
+    run: async ({ claim_id, para, texto, anexos = [] }, go) => {
       if (!["complainant", "mediator"].includes(para)) throw new Error("para deve ser complainant ou mediator.");
-      if (!go) return { preview: { claim_id, para, texto } };
-      return api("POST", `/post-purchase/v1/claims/${claim_id}/actions/send-message`, {
-        body: { receiver_role: para, message: texto },
-      });
+      if (!go) return { preview: { claim_id, para, texto, anexos } };
+      const body = { receiver_role: para, message: texto };
+      if (anexos.length) body.attachments = anexos;
+      return api("POST", `/post-purchase/v1/claims/${claim_id}/actions/send-message`, { body });
+    },
+  }),
+  defineTool({
+    name: "ml_anexar_prova",
+    description:
+      "Envia um arquivo de prova para uma reclamação (JPG, PNG ou PDF, até 5 MB; vídeo não é aceito pela API). Devolve o nome do arquivo para usar em ml_mensagem_reclamacao.",
+    write: true,
+    props: {
+      claim_id: str("Id da reclamação."),
+      caminho: str("Caminho do arquivo neste computador."),
+    },
+    required: ["claim_id", "caminho"],
+    run: async ({ claim_id, caminho }, go) => {
+      const prova = await lerProva(caminho);
+      if (!go) return { preview: { claim_id, arquivo: prova.filename, tipo: prova.mime, tamanho_kb: Math.round(prova.size / 1024) } };
+      return upload(`/post-purchase/v1/claims/${claim_id}/attachments`, prova);
     },
   }),
 
