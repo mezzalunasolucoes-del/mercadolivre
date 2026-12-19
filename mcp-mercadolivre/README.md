@@ -39,6 +39,14 @@ npm run auth
 4. Copie o endereço inteiro da barra e cole no terminal.
 5. Deve aparecer "Pronto. Conectado como SEU_APELIDO".
 
+### Alternativa: login em 2 passos (sem digitar a chave no terminal)
+
+1. Copie `.env.exemplo` para `.env` nesta pasta e preencha o App ID e a chave secreta. O `.env` não vai para o GitHub.
+2. Rode `npm run auth -- --link`, abra o link e clique em **Permitir**.
+3. Rode `npm run auth -- --code "ENDEREÇO_DA_BARRA"`, com o endereço que tem `?code=`.
+
+Esse jeito permite que o Claude rode os comandos por você (pelo Remote Control) sem nunca ver a chave secreta.
+
 ## Passo 3: usar no Claude Code
 
 O arquivo `.mcp.json` na raiz do projeto já liga o servidor com o nome `mercadolivre`. Abra o projeto no Claude Code (app do computador ou terminal) e aprove o servidor quando ele perguntar. As ferramentas aparecem como `mcp__mercadolivre__*`.
