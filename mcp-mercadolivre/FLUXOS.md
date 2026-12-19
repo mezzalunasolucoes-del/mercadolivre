@@ -28,8 +28,8 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 | **Duplicidade** | Item repetido aparece uma vez (chave tipo:id). Guarda a última fila em `triagem-estado.json` e só **alerta** P1 que é novo ou que subiu de prioridade; a mesma reclamação não alerta duas vezes. Trava `triagem.lock` impede duas rodadas ao mesmo tempo (trava com mais de 15 min é liberada). |
 | **Retentativas** | As do `ml.mjs` (401 renova uma vez; 429 até 3 vezes). Não repete a rodada inteira: a próxima rodada agendada cobre. Na falha, o estado anterior fica como estava. |
 | **Logs** | `logs/fluxos.jsonl` ao lado do token (fora do GitHub, modo 600): data, resultado (ok, parcial, erro, ignorado, desligado), contagem, novos, subiram, resolvidos, avisos, alerta. Sem texto nem dado do comprador. |
-| **Alertas** | Aviso na tela do Windows (balão de notificação) quando há P1 novo (código 2) ou erro, como falta de login (código 1). Nada sai para a internet. Resultado completo em `ultima-triagem.txt` na pasta do token. E-mail ou celular: ainda não escolhido. |
-| **Desligamento** | `npm run agendar:remover` apaga as tarefas. Para pausar sem apagar: criar o arquivo `FLUXOS_DESLIGADOS` na pasta do token (`~/.config/mcp-mercadolivre/`), ou rodar com `ML_FLUXOS=off`. Desligado, não chama a API. Para religar, apague o arquivo. |
+| **Alertas** | Aviso na tela do Windows (balão de notificação) quando há P1 novo (código 2) ou erro, como falta de login (código 1). Resultado completo em `ultima-triagem.txt` na pasta do token. E mais: **WhatsApp pela Evolution API** (`whatsapp.mjs`), se estiver configurado no `.env`: manda só contagens para o número do Samuel, nunca dado de comprador. Com `WHATSAPP_RESUMO=1` manda resumo em toda rodada. Falha no envio vai para o log e não derruba a triagem. |
+| **Desligamento** | `npm run agendar:remover` apaga as tarefas. Para pausar sem apagar: criar o arquivo `FLUXOS_DESLIGADOS` na pasta do token (`~/.config/mcp-mercadolivre/`), ou rodar com `ML_FLUXOS=off`. Desligado, não chama a API. Para religar, apague o arquivo. Desligar só o WhatsApp: `WHATSAPP_AVISOS=off`. |
 
 ### Fluxo B: rascunho com aprovação (pronto; é o jeito de trabalhar dos agentes)
 
@@ -75,7 +75,7 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 Resposta automática a comprador, mudança de preço ou estoque, mudança em Ads, aceitar devolução, reembolso, acordo, abrir recurso.
 
 ## 4. Testes (ambiente seguro: Mercado Livre simulado, sem tocar na conta real)
-`npm test` em 19/12/2026: **29 testes, 29 passaram**.
+`npm test` em 19/12/2026: **37 testes, 37 passaram**.
 
 | Teste | O que prova | Resultado |
 |---|---|---|
@@ -87,6 +87,8 @@ Resposta automática a comprador, mudança de preço ou estoque, mudança em Ads
 | `fluxo-triagem`: sem login | Código 1, manda rodar `npm run auth`, estado preservado | ✅ |
 | `fluxo-triagem`: escrita | Zero chamadas de escrita em todas as rodadas | ✅ |
 | `fluxo-triagem`: agendador | Horários validados, tarefas certas, caminho com espaço, aviso só em P1 ou erro | ✅ |
+| `whatsapp`: configuração e envio | Endpoint, cabeçalho `apikey`, corpo da Evolution v2; sem config não chama a rede; erro, queda e demora viram motivo | ✅ |
+| `whatsapp`: com a triagem | P1 novo manda 1 aviso sem id de reclamação; rodada repetida não manda; Evolution fora do ar não derruba a triagem | ✅ |
 | `triagem`, `agentes`, `server`, `auth` | Regras de fila, listas fechadas, prévia sem `confirmado`, 429, dados pessoais, anexos, PKCE | ✅ |
 
 **Ainda não testado com a conta real:** precisa do app do ML criado e do `npm run auth`. O formato de `/messages/unread` ainda não foi conferido na documentação.

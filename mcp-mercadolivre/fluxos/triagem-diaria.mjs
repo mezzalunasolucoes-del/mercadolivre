@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { TOKEN_FILE } from "../ml.mjs";
 import { tools } from "../tools.mjs";
+import { avisarWhatsApp, configWhatsApp, textoTriagem } from "../whatsapp.mjs";
 
 const PASTA = process.env.ML_FLUXOS_DIR || dirname(TOKEN_FILE);
 export const ARQ = {
@@ -74,6 +75,9 @@ export async function rodar() {
     await writeFile(ARQ.estado, JSON.stringify({ gerado_em: r.gerado_em, fila: r.fila.map((i) => ({ chave: chave(i), prioridade: i.prioridade })) }));
     await chmod(ARQ.estado, 0o600).catch(() => {});
     const p1Novo = [...dif.novos, ...dif.subiram].some((i) => i.prioridade === 1);
+    // Aviso no WhatsApp do Samuel (Evolution API): só contagens, só se configurado. Falha no envio não derruba a triagem.
+    let whatsapp = { enviado: false, motivo: configWhatsApp().motivo || "sem P1 novo" };
+    if (p1Novo || configWhatsApp().resumoSempre) whatsapp = await avisarWhatsApp(textoTriagem(r.contagem, dif, p1Novo));
     await log({
       resultado: r.avisos.length ? "parcial" : "ok",
       contagem: r.contagem,
@@ -82,8 +86,10 @@ export async function rodar() {
       sairam: dif.sairam.length,
       avisos: r.avisos,
       alerta: p1Novo,
+      whatsapp: whatsapp.enviado ? "enviado" : whatsapp.motivo,
     });
-    return { codigo: p1Novo ? 2 : 0, texto: resumo(r, dif, p1Novo), dados: { ...r, ...dif } };
+    const texto = resumo(r, dif, p1Novo) + (whatsapp.enviado ? "\nAviso enviado no WhatsApp." : p1Novo ? `\nWhatsApp: não enviado (${whatsapp.motivo}).` : "");
+    return { codigo: p1Novo ? 2 : 0, texto, dados: { ...r, ...dif } };
   } finally {
     await rm(ARQ.trava, { force: true });
   }

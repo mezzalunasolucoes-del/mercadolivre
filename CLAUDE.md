@@ -35,7 +35,7 @@ Pedido que mistura setores: divida e junte as respostas numa só, com o veredito
 - **Conector Tiops** (não usado pelos agentes: plano grátis bloqueia as ações; só para consulta manual, Marketplace Connect, `https://mcp.tiops.com.br/mcp`): acesso à conta do Mercado Livre. Comece sempre por `list_accounts`. Se vier sem conta, a loja ainda não foi vinculada em marketplaces.tiops.com.br: diga isso e trabalhe só com o que o Samuel colar na conversa. Parâmetro desconhecido: `describe_action`. Ação que não aparece na lista: `list_actions` (o conector tem mais de 1.100 ações e a lista vem cortada).
 - **JoomPulse**: dados de mercado (vendas estimadas, concorrentes, buy-box). É pago.
 - **Pesquisa na web**: para o que não estiver na base. Prefira sites oficiais (fabricante, Mercado Livre, ANVISA). Diga a fonte e a data.
-- **WhatsApp** (quando houver conector de WhatsApp ligado no claude.ai): só para **avisos ao Samuel**. Veja a regra 4.
+- **WhatsApp pela Evolution API** (servidor próprio do Samuel; `mcp-mercadolivre/whatsapp.mjs`, configurado no `.env`): só para **avisos ao Samuel**, só com contagens, sem dado de comprador. Hoje é usado pela triagem diária quando aparece item P1 novo. Veja a regra 4.
 
 ## Regras de ouro (valem para todos os agentes)
 
