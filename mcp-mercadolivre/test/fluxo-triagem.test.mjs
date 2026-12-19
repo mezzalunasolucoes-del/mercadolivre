@@ -116,3 +116,18 @@ test("sem login: código 1, estado anterior preservado", async () => {
 test("nenhuma chamada de escrita em todas as rodadas", () => {
   assert.equal(calls.filter((p) => /answers|send-message|attachments|messages\/packs|items\//.test(p)).length, 0);
 });
+
+test("agendador: horários validados, plano com as tarefas certas, aviso só em P1 ou erro", async () => {
+  const { validarHorarios, plano, nomeTarefa } = await import("../fluxos/agendar.mjs");
+  const { comandoAviso } = await import("../fluxos/triagem-diaria.mjs");
+  assert.deepEqual(validarHorarios("08:00, 14:00,08:00"), ["08:00", "14:00"]);
+  assert.throws(() => validarHorarios("25:00"), /inválido/);
+  assert.throws(() => validarHorarios("8h"), /inválido/);
+  const p = plano({ horarios: ["08:00"], node: "C:\\node\\node.exe", script: "C:\\Users\\x\\Mercado livre\\t.mjs", pasta: "C:\\cfg" });
+  assert.equal(nomeTarefa("08:00"), "MercadoLivre\\Triagem 08h00");
+  assert.deepEqual(p.criar[0][1].slice(0, 6), ["/Create", "/F", "/SC", "DAILY", "/ST", "08:00"]);
+  assert.match(p.conteudo, /"C:\\Users\\x\\Mercado livre\\t\.mjs" --notificar/);
+  assert.equal(comandoAviso(0, "ok"), null);
+  assert.match(comandoAviso(2, "ALERTA: P1 novo. Fila")[1].at(-1), /urgente/);
+  assert.match(comandoAviso(1, "Triagem falhou: it's")[1].at(-1), /it''s/, "aspas escapadas");
+});

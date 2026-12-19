@@ -20,7 +20,7 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 
 | Campo | Definição |
 |---|---|
-| **Gatilho** | Manual (`npm run fluxo:triagem` ou "o que tem para hoje?" para a `sentinela`). Agendar (cron no computador do Samuel, 1 vez de manhã e 1 à tarde) depende do "sim" dele. |
+| **Gatilho** | Agendador de Tarefas do Windows no computador do Samuel, todo dia às 08:00 e 14:00 (`npm run agendar:instalar`; ver antes com `npm run agendar`; conferir com `npm run agendar:status`; apagar com `npm run agendar:remover`). Também manual: `npm run fluxo:triagem` ou "o que tem para hoje?" para a `sentinela`. Só roda com o computador ligado e o Samuel logado no Windows. |
 | **Entrada** | Reclamações abertas (até 20) com impacto na reputação e detalhe; perguntas sem resposta; mensagens pós-venda não lidas. Tudo pela API oficial (ferramenta `ml_triagem`). |
 | **Validação** | Login válido (sem login: para e manda rodar `npm run auth`). Cada fonte é lida em separado: a que falhar vira **aviso** e não "zero pendências". |
 | **Regras** | P1/P2/P3 de `triagem.mjs` (ver `agentes/sentinela/CLAUDE.md`). |
@@ -28,8 +28,8 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 | **Duplicidade** | Item repetido aparece uma vez (chave tipo:id). Guarda a última fila em `triagem-estado.json` e só **alerta** P1 que é novo ou que subiu de prioridade; a mesma reclamação não alerta duas vezes. Trava `triagem.lock` impede duas rodadas ao mesmo tempo (trava com mais de 15 min é liberada). |
 | **Retentativas** | As do `ml.mjs` (401 renova uma vez; 429 até 3 vezes). Não repete a rodada inteira: a próxima rodada agendada cobre. Na falha, o estado anterior fica como estava. |
 | **Logs** | `logs/fluxos.jsonl` ao lado do token (fora do GitHub, modo 600): data, resultado (ok, parcial, erro, ignorado, desligado), contagem, novos, subiram, resolvidos, avisos, alerta. Sem texto nem dado do comprador. |
-| **Alertas** | Código de saída 2 e a linha "ALERTA: P1 novo" quando há P1 novo. Código 1 em erro. O canal (e-mail, celular) ainda não foi escolhido pelo Samuel: até lá o alerta aparece na tela/no resumo. |
-| **Desligamento** | Criar o arquivo `FLUXOS_DESLIGADOS` na pasta do token (`~/.config/mcp-mercadolivre/`), ou rodar com `ML_FLUXOS=off`. Desligado, não chama a API. Para religar, apague o arquivo. |
+| **Alertas** | Aviso na tela do Windows (balão de notificação) quando há P1 novo (código 2) ou erro, como falta de login (código 1). Nada sai para a internet. Resultado completo em `ultima-triagem.txt` na pasta do token. E-mail ou celular: ainda não escolhido. |
+| **Desligamento** | `npm run agendar:remover` apaga as tarefas. Para pausar sem apagar: criar o arquivo `FLUXOS_DESLIGADOS` na pasta do token (`~/.config/mcp-mercadolivre/`), ou rodar com `ML_FLUXOS=off`. Desligado, não chama a API. Para religar, apague o arquivo. |
 
 ### Fluxo B: rascunho com aprovação (pronto; é o jeito de trabalhar dos agentes)
 
@@ -75,7 +75,7 @@ Atualizado em 19/12/2026. Só entram aqui processos **já aprovados** pelo Samue
 Resposta automática a comprador, mudança de preço ou estoque, mudança em Ads, aceitar devolução, reembolso, acordo, abrir recurso.
 
 ## 4. Testes (ambiente seguro: Mercado Livre simulado, sem tocar na conta real)
-`npm test` em 19/12/2026: **28 testes, 28 passaram**.
+`npm test` em 19/12/2026: **29 testes, 29 passaram**.
 
 | Teste | O que prova | Resultado |
 |---|---|---|
@@ -86,6 +86,7 @@ Resposta automática a comprador, mudança de preço ou estoque, mudança em Ads
 | `fluxo-triagem`: desligamento | Arquivo e variável param tudo sem chamar a API | ✅ |
 | `fluxo-triagem`: sem login | Código 1, manda rodar `npm run auth`, estado preservado | ✅ |
 | `fluxo-triagem`: escrita | Zero chamadas de escrita em todas as rodadas | ✅ |
+| `fluxo-triagem`: agendador | Horários validados, tarefas certas, caminho com espaço, aviso só em P1 ou erro | ✅ |
 | `triagem`, `agentes`, `server`, `auth` | Regras de fila, listas fechadas, prévia sem `confirmado`, 429, dados pessoais, anexos, PKCE | ✅ |
 
 **Ainda não testado com a conta real:** precisa do app do ML criado e do `npm run auth`. O formato de `/messages/unread` ainda não foi conferido na documentação.
