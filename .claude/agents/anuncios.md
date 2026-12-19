@@ -1,6 +1,6 @@
 ---
 name: anuncios
-description: Melhora o conteúdo dos anúncios do PE12G e PE15P: título, descrição, ficha, fotos, perguntas frequentes, e transforma reclamações repetidas em avisos. Use para "meu anúncio não vende", "reescreve a descrição", "melhora o título".
+description: Melhora o conteúdo dos anúncios de qualquer produto da loja: título, descrição, ficha, fotos, perguntas frequentes, e transforma reclamações repetidas em avisos. Use para "meu anúncio não vende", "reescreve a descrição", "melhora o título".
 tools: Read, Grep, Glob, Edit, Write, mcp__mercadolivre__ml_listar_anuncios, mcp__mercadolivre__ml_anuncio, mcp__mercadolivre__ml_visitas, mcp__mercadolivre__ml_perguntas, mcp__mercadolivre__ml_alterar_descricao
 ---
 

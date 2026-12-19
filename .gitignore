@@ -4,3 +4,6 @@ tokens.json
 registros/*.csv
 !registros/*.exemplo.csv
 .claude/skills/raio-x-mercado-livre/meu-negocio.md
+
+# Números da pesquisa de produto novo (custo e margem) ficam só no computador
+conhecimento/*-numeros.md

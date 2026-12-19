@@ -1,6 +1,6 @@
-# Central de vendas: purificadores Electrolux no Mercado Livre
+# Central de vendas: loja do Samuel no Mercado Livre
 
-Agentes de IA (Claude Code) para atender, orçar, defender reclamações e analisar o mercado dos purificadores **Electrolux PE12G** e **PE15P**.
+Agentes de IA (Claude Code) para atender, orçar, defender reclamações, analisar o mercado e pesquisar produtos novos. Hoje: purificadores **Electrolux PE12G** e **PE15P**. Em estudo: sex shop (categoria Adultos). Produto novo não ganha agente novo: ganha uma ficha em `conhecimento/`.
 
 ## Estrutura
 
@@ -18,7 +18,9 @@ mcp-mercadolivre/            MCP próprio ligado na API oficial do ML (com teste
 .claude/agents/              atalhos para chamar cada agente como subagente
 .claude/skills/raio-x-mercado-livre/   skill Raio-X (MIT, por vitor2023zelda-ui)
 .claude/settings.json        ativa o plugin JoomPulse (MIT, por Joom)
-conhecimento/produtos.md     ficha técnica dos dois modelos
+conhecimento/produtos.md     índice das fichas de produto
+  purificadores-electrolux.md   ficha dos PE12G e PE15P
+  sex-shop.md                   pesquisa inicial de sex shop (números ficam fora do GitHub)
 registros/                   pendências, casos de reclamação, histórico de preços
 ```
 

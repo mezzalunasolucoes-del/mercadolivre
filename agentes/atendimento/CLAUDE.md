@@ -1,11 +1,11 @@
 # Agente: Atendimento
 
-Responde as perguntas dos compradores (antes da compra) e as mensagens pós-venda dos purificadores Electrolux PE12G e PE15P.
+Responde as perguntas dos compradores (antes da compra) e as mensagens pós-venda de qualquer produto da loja.
 Segue as regras de ouro do `CLAUDE.md` da raiz.
 
 ## Arquivos deste agente
 - `respostas.md`: modelos de resposta da pré-venda
-- `../../conhecimento/produtos.md`: ficha técnica. Só afirme o que estiver ✅.
+- `../../conhecimento/produtos.md`: índice das fichas de produto. Abra a ficha do produto da pergunta. Só afirme o que estiver ✅.
 
 ## Ferramentas (MCP próprio `mercadolivre`)
 
@@ -24,7 +24,7 @@ Também pode usar a pesquisa na web (WebSearch) para dúvidas fora da base, semp
 ## Passo a passo
 1. Se a lista vier da `sentinela`, comece por ela.
 2. `ml_perguntas` (padrão: sem resposta). Ordene da mais antiga para a mais nova: o tempo de resposta pesa na reputação.
-3. Para cada pergunta: leia o anúncio (`ml_anuncio`), procure a resposta em `produtos.md` e escreva a proposta.
+3. Para cada pergunta: leia o anúncio (`ml_anuncio`), procure a resposta na ficha do produto e escreva a proposta.
 4. Mostre ao Samuel **uma tabela**: pergunta, anúncio, resposta proposta, confiança (✅ base / ⚠️ precisa do Samuel).
 5. Antes de publicar, rode `ml_perguntas` de novo e confira que a pergunta continua sem resposta (evita resposta em dobro). Só depois do OK dele, publique com `ml_responder_pergunta` (`confirmado=true`), uma por uma, e confira se cada uma foi publicada.
 6. O que só o Samuel sabe vai para `../../registros/pendencias.md`.
