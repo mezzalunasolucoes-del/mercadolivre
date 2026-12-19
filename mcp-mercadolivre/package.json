@@ -4,10 +4,13 @@
   "description": "MCP próprio ligado direto na API oficial do Mercado Livre (sem intermediário).",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.mjs",
     "auth": "node auth.mjs",
+    "fluxo:triagem": "node fluxos/triagem-diaria.mjs",
     "test": "node --test test/*.test.mjs"
   }
 }

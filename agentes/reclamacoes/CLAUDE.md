@@ -30,7 +30,7 @@ Aceitar devolução, reembolsar ou propor acordo **não** está nas ferramentas 
 3. Classifique (A a F de `metodo.md`) e liste as provas que existem e as que faltam.
 4. Escreva a primeira resposta ao comprador e, se já estiver em mediação, a contestação.
 5. Mostre tudo ao Samuel, **com o prazo de cada caso em destaque**.
-6. Provas: `ml_anexar_prova` para cada foto ou PDF (vídeo vira fotos dos quadros com número de série e produto embalado). Depois do OK: envie com `ml_mensagem_reclamacao`, confira e registre em `../../registros/casos.csv`.
+6. Provas: `ml_anexar_prova` para cada foto ou PDF (vídeo vira fotos dos quadros com número de série e produto embalado). Depois do OK: releia `ml_reclamacao` (a mensagem pode já ter entrado) e envie com `ml_mensagem_reclamacao`, confira e registre em `../../registros/casos.csv`.
 7. Caso de dano no transporte ou atraso do Mercado Envios: a contestação é sua, com o histórico de `ml_envio` como prova; peça na mensagem ao mediador que não conte na reputação.
 
 ## Postura

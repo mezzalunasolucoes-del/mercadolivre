@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// Fluxo 1: triagem diária. Só leitura no Mercado Livre.
+// Gatilho: manual (`npm run fluxo:triagem`) ou agendador. Não responde, não envia mensagem, não muda anúncio.
+// Estado, trava e log ficam ao lado do token (fora do repositório, modo 600).
+import { readFile, writeFile, appendFile, mkdir, rm, chmod, stat } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { TOKEN_FILE } from "../ml.mjs";
+import { tools } from "../tools.mjs";
+
+const PASTA = process.env.ML_FLUXOS_DIR || dirname(TOKEN_FILE);
+export const ARQ = {
+  desligado: join(PASTA, "FLUXOS_DESLIGADOS"),
+  trava: join(PASTA, "triagem.lock"),
+  estado: join(PASTA, "triagem-estado.json"),
+  log: join(PASTA, "logs", "fluxos.jsonl"),
+};
+const TRAVA_VELHA_MS = 15 * 60 * 1000; // trava de execução que caiu no meio
+
+const chave = (i) => `${i.tipo}:${i.id}`;
+
+// Compara a fila de agora com a última: o que é novo, o que subiu de prioridade, o que saiu.
+export function comparar(anterior, fila) {
+  const antes = new Map((anterior || []).map((i) => [i.chave, i.prioridade]));
+  const agora = new Set(fila.map(chave));
+  const novos = fila.filter((i) => !antes.has(chave(i)));
+  const subiram = fila.filter((i) => antes.has(chave(i)) && i.prioridade < antes.get(chave(i)));
+  const sairam = [...antes.keys()].filter((k) => !agora.has(k));
+  return { novos, subiram, sairam };
+}
+
+async function log(evento) {
+  await mkdir(dirname(ARQ.log), { recursive: true });
+  await appendFile(ARQ.log, JSON.stringify({ quando: new Date().toISOString(), fluxo: "triagem-diaria", ...evento }) + "\n");
+  await chmod(ARQ.log, 0o600).catch(() => {});
+}
+
+async function pegarTrava() {
+  try {
+    await writeFile(ARQ.trava, String(process.pid), { flag: "wx" });
+    return true;
+  } catch {
+    const idade = Date.now() - (await stat(ARQ.trava)).mtimeMs;
+    if (idade < TRAVA_VELHA_MS) return false;
+    await rm(ARQ.trava, { force: true }); // execução anterior morreu: libera
+    return pegarTrava();
+  }
+}
+
+export async function rodar() {
+  if (process.env.ML_FLUXOS === "off" || existsSync(ARQ.desligado)) {
+    await log({ resultado: "desligado" }).catch(() => {});
+    return { codigo: 0, texto: "Fluxos desligados. Nada foi lido." };
+  }
+  await mkdir(PASTA, { recursive: true });
+  if (!(await pegarTrava())) {
+    await log({ resultado: "ignorado", motivo: "outra execução em andamento" });
+    return { codigo: 0, texto: "Já há uma triagem rodando. Esta foi ignorada." };
+  }
+  try {
+    const ferramenta = tools.find((t) => t.name === "ml_triagem");
+    let r;
+    try {
+      r = await ferramenta.run({});
+    } catch (e) {
+      await log({ resultado: "erro", status: e?.status ?? null, erro: e.message });
+      // sem login ou erro geral: avisa e não toca no estado (a próxima rodada compara com a última boa)
+      return { codigo: 1, texto: `Triagem falhou: ${e.message}` };
+    }
+    const anterior = existsSync(ARQ.estado) ? JSON.parse(await readFile(ARQ.estado, "utf8")).fila : [];
+    const dif = comparar(anterior, r.fila);
+    await writeFile(ARQ.estado, JSON.stringify({ gerado_em: r.gerado_em, fila: r.fila.map((i) => ({ chave: chave(i), prioridade: i.prioridade })) }));
+    await chmod(ARQ.estado, 0o600).catch(() => {});
+    const p1Novo = [...dif.novos, ...dif.subiram].some((i) => i.prioridade === 1);
+    await log({
+      resultado: r.avisos.length ? "parcial" : "ok",
+      contagem: r.contagem,
+      novos: dif.novos.length,
+      subiram: dif.subiram.length,
+      sairam: dif.sairam.length,
+      avisos: r.avisos,
+      alerta: p1Novo,
+    });
+    return { codigo: p1Novo ? 2 : 0, texto: resumo(r, dif, p1Novo), dados: { ...r, ...dif } };
+  } finally {
+    await rm(ARQ.trava, { force: true });
+  }
+}
+
+function resumo(r, dif, alerta) {
+  const c = r.contagem;
+  const linhas = [
+    `${alerta ? "ALERTA: P1 novo. " : ""}Fila: ${r.fila.length} (P1 ${c.p1} · P2 ${c.p2} · P3 ${c.p3}). Novos: ${dif.novos.length}. Subiram: ${dif.subiram.length}. Resolvidos: ${dif.sairam.length}.`,
+    ...r.fila.slice(0, 10).map((i, n) => `${n + 1}. P${i.prioridade} ${i.tipo} ${i.id}${i.prazo ? ` · prazo ${i.prazo}` : ""} → ${i.agente}${dif.novos.includes(i) ? " (novo)" : ""}`),
+  ];
+  if (r.avisos.length) linhas.push(`Avisos (fonte que falhou não é "zero"): ${r.avisos.join(" | ")}`);
+  linhas.push("Nada foi respondido nem enviado. Próximo passo: chamar o agente dono do item 1.");
+  return linhas.join("\n");
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const r = await rodar();
+  console.log(r.texto);
+  process.exitCode = r.codigo;
+}

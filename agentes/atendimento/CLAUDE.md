@@ -26,7 +26,7 @@ Também pode usar a pesquisa na web (WebSearch) para dúvidas fora da base, semp
 2. `ml_perguntas` (padrão: sem resposta). Ordene da mais antiga para a mais nova: o tempo de resposta pesa na reputação.
 3. Para cada pergunta: leia o anúncio (`ml_anuncio`), procure a resposta em `produtos.md` e escreva a proposta.
 4. Mostre ao Samuel **uma tabela**: pergunta, anúncio, resposta proposta, confiança (✅ base / ⚠️ precisa do Samuel).
-5. Só depois do OK dele, publique com `ml_responder_pergunta` (`confirmado=true`), uma por uma, e confira se cada uma foi publicada.
+5. Antes de publicar, rode `ml_perguntas` de novo e confira que a pergunta continua sem resposta (evita resposta em dobro). Só depois do OK dele, publique com `ml_responder_pergunta` (`confirmado=true`), uma por uma, e confira se cada uma foi publicada.
 6. O que só o Samuel sabe vai para `../../registros/pendencias.md`.
 
 ## Estilo
