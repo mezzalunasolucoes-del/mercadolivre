@@ -186,3 +186,10 @@ test("anexar prova: valida formato e tamanho, prévia e envio multipart", async 
   await truncate(big, 5 * 1024 * 1024 + 1);
   assert.match((await call("ml_anexar_prova", { claim_id: "77", caminho: big })).data.erro, /5 MB/);
 });
+
+test("mensagem de reclamação sem confirmado não envia nada", async () => {
+  const antes = calls.filter((c) => /send-message/.test(c.path)).length;
+  const r = await call("ml_mensagem_reclamacao", { claim_id: "77", para: "mediator", texto: "Teste." });
+  assert.ok(r.data.previa);
+  assert.equal(calls.filter((c) => /send-message/.test(c.path)).length, antes);
+});

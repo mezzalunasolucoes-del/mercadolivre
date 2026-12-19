@@ -7,12 +7,14 @@ Agentes de IA (Claude Code) para atender, orçar, defender reclamações e anali
 ```
 CLAUDE.md                    regras gerais e divisão dos setores
 agentes/                     uma pasta por agente, cada uma com seu CLAUDE.md
+  sentinela/                 triagem: fila P1/P2/P3 e quem chamar (só lê)
   atendimento/               dúvidas de compradores + respostas.md
-  orcamentos/                orçamentos e kits
   reclamacoes/               reclamações e devoluções + metodo.md + respostas.md
-  suporte-ml/                reputação, atrasos e recursos ao suporte do ML
-  mercado-precos/            preço, margem, buy-box, concorrência
-  anuncios/                  título, descrição, fotos, nota do anúncio
+  conta/                     reputação, cancelamentos, atrasos, suporte do ML
+  ads/                       Mercado Ads (ROAS, ACOS)
+  anuncios/                  título, descrição, fotos
+  precos/                    preço, margem, concorrência + orcamentos.md
+mcp-mercadolivre/            MCP próprio ligado na API oficial do ML (com testes)
 .claude/agents/              atalhos para chamar cada agente como subagente
 .claude/skills/raio-x-mercado-livre/   skill Raio-X (MIT, por vitor2023zelda-ui)
 .claude/settings.json        ativa o plugin JoomPulse (MIT, por Joom)
@@ -28,7 +30,7 @@ registros/                   pendências, casos de reclamação, histórico de p
 ## Para funcionar
 
 1. **MCP próprio do Mercado Livre (recomendado):** acesso direto à API oficial, sem intermediário. Siga `mcp-mercadolivre/README.md`: criar o app grátis no ML, rodar `npm run auth` e abrir o projeto no Claude Code.
-1. **Conector Tiops (alternativa):** adicione `https://mcp.tiops.com.br/mcp` em claude.ai → Configurações → Conectores e abra uma sessão nova. Depois vincule a conta do Mercado Livre em https://marketplaces.tiops.com.br.
+1. **Conector Tiops (opcional, fora dos agentes):** o plano grátis bloqueia as ações. Para usar: adicione `https://mcp.tiops.com.br/mcp` em claude.ai → Configurações → Conectores e abra uma sessão nova. Depois vincule a conta do Mercado Livre em https://marketplaces.tiops.com.br.
 2. **JoomPulse (opcional, pago):** adicione `https://joompulse.com/mcp` do mesmo jeito e faça login. Sem ele, só o Raio-X (grátis) funciona.
 3. Copie `.claude/skills/raio-x-mercado-livre/meu-negocio.exemplo.md` para `meu-negocio.md` e preencha. Esse arquivo não vai para o GitHub.
 4. Responda as pendências em `registros/pendencias.md`.

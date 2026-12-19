@@ -9,5 +9,15 @@
   },
   "enabledPlugins": {
     "joompulse-skills@joomcode": true
+  },
+  "permissions": {
+    "ask": [
+      "mcp__mercadolivre__ml_responder_pergunta",
+      "mcp__mercadolivre__ml_enviar_mensagem",
+      "mcp__mercadolivre__ml_mensagem_reclamacao",
+      "mcp__mercadolivre__ml_anexar_prova",
+      "mcp__mercadolivre__ml_alterar_anuncio",
+      "mcp__mercadolivre__ml_alterar_descricao"
+    ]
   }
 }

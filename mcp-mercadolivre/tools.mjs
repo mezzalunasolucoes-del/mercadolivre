@@ -4,6 +4,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import { api, userId, upload } from "./ml.mjs";
+import { montarFila, normalizarMensagens, REGRAS } from "./triagem.mjs";
 
 const str = (description) => ({ type: "string", description });
 const num = (description) => ({ type: "number", description });
@@ -436,6 +437,55 @@ export const tools = [
         },
         headers: { "api-version": "2" },
       });
+    },
+  }),
+
+  // ---------- Sentinela ----------
+  defineTool({
+    name: "ml_triagem",
+    description:
+      "Fila priorizada do que precisa de atenção: reclamações abertas (com impacto na reputação e prazo), perguntas sem resposta e mensagens não lidas. Só leitura. P1 = reclamação que afeta reputação ou com ação do vendedor vencendo em até 48 h; P2 = outra reclamação ou pergunta com mais de 12 h; P3 = resto.",
+    props: { limite_reclamacoes: num("Máximo de reclamações analisadas (padrão 20).") },
+    run: async ({ limite_reclamacoes = 20 }) => {
+      const avisos = [];
+      const tentar = async (nome, fn, vazio) => {
+        try {
+          return await fn();
+        } catch (e) {
+          if (e?.status === 401) throw e; // sem login: a triagem inteira não faz sentido
+          avisos.push(`${nome}: ${e.message}`);
+          return vazio;
+        }
+      };
+      const id = await userId();
+      const busca = await tentar(
+        "reclamações",
+        () => api("GET", "/post-purchase/v1/claims/search", {
+          query: { "players.user_id": id, "players.role": "respondent", status: "opened", limit: limite_reclamacoes, offset: 0 },
+        }),
+        { data: [] }
+      );
+      const reclamacoes = await Promise.all(
+        (busca.data || []).map(async (c) => {
+          const base = `/post-purchase/v1/claims/${c.id}`;
+          const [afeta, detalhe] = await Promise.all([
+            tentar(`reclamação ${c.id} (reputação)`, () => api("GET", `${base}/affects-reputation`), null),
+            tentar(`reclamação ${c.id} (detalhe)`, () => api("GET", `${base}/detail`), null),
+          ]);
+          return { id: c.id, afeta, detalhe };
+        })
+      );
+      const perguntas = await tentar(
+        "perguntas",
+        async () => (await api("GET", "/my/received_questions/search", { query: { status: "UNANSWERED", limit: 50, api_version: 4 } })).questions || [],
+        []
+      );
+      const mensagens = await tentar(
+        "mensagens",
+        async () => normalizarMensagens(await api("GET", "/messages/unread", { query: { role: "seller", tag: "post_sale" } })),
+        []
+      );
+      return { gerado_em: new Date().toISOString(), regras: REGRAS, ...montarFila({ reclamacoes, perguntas, mensagens }), avisos };
     },
   }),
 
