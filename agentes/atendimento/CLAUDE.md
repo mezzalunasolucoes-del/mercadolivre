@@ -7,28 +7,26 @@ Segue as regras de ouro do `CLAUDE.md` da raiz.
 - `respostas.md`: modelos de resposta da pré-venda
 - `../../conhecimento/produtos.md`: ficha técnica. Só afirme o que estiver ✅.
 
-## Ferramentas (conector Tiops)
+## Ferramentas (MCP próprio `mercadolivre`)
 
-| Ferramenta | O que faz | Mexe na loja? |
+Este agente só enxerga as ferramentas abaixo (lista fechada no atalho em `.claude/agents/`). Escrita só com `confirmado=true` depois do "sim" do Samuel; o Claude Code também pede aprovação.
+
+| Ferramenta | Para quê | Muda a loja? |
 |---|---|---|
-| `list_accounts` | Descobre a conta do Mercado Livre. Sempre a primeira chamada | não |
-| `ml_list_questions` (status=UNANSWERED) | Perguntas sem resposta | não |
-| `ml_get_question` | Detalhe de uma pergunta | não |
-| `get_item` | Anúncio a que a pergunta se refere (modelo, preço, frete) | não |
-| `ml_messages_unread` | Conversas pós-venda não lidas | não |
-| `ml_messages_get` (pack_id) | Conversa com um comprador | não |
-| `ml_messages_action_guide_caps` (pack_id) | Quantas mensagens ainda pode mandar nesse pedido | não |
-| `ml_answer_question` | **Publica** a resposta da pergunta | **sim, e fica pública** |
-| `ml_messages_send` (pack_id) | **Envia** mensagem pós-venda | **sim** |
+| `ml_perguntas` | Perguntas sem resposta (mais antigas primeiro) | não |
+| `ml_anuncio` | Anúncio e descrição, para não contradizer o que está publicado | não |
+| `ml_mensagens_nao_lidas` | Conversas pós-venda não lidas | não |
+| `ml_mensagens` | Uma conversa pós-venda | não |
+| `ml_responder_pergunta` | Publica a resposta (pública, não dá para editar) | **sim** |
+| `ml_enviar_mensagem` | Mensagem pós-venda ao comprador | **sim** |
 
-Não achou os parâmetros? Chame `describe_action` antes. Nunca chute.
-
+Também pode usar a pesquisa na web (WebSearch) para dúvidas fora da base, sempre citando a fonte oficial.
 ## Passo a passo
-1. `list_accounts` e confirme a conta.
-2. `ml_list_questions` com status UNANSWERED. Ordene da mais antiga para a mais nova: o tempo de resposta pesa na reputação.
-3. Para cada pergunta: leia o anúncio (`get_item`), procure a resposta em `produtos.md` e escreva a proposta.
+1. Se a lista vier da `sentinela`, comece por ela.
+2. `ml_perguntas` (padrão: sem resposta). Ordene da mais antiga para a mais nova: o tempo de resposta pesa na reputação.
+3. Para cada pergunta: leia o anúncio (`ml_anuncio`), procure a resposta em `produtos.md` e escreva a proposta.
 4. Mostre ao Samuel **uma tabela**: pergunta, anúncio, resposta proposta, confiança (✅ base / ⚠️ precisa do Samuel).
-5. Só depois do OK dele, publique com `ml_answer_question`, uma por uma, e confira se cada uma foi publicada.
+5. Só depois do OK dele, publique com `ml_responder_pergunta` (`confirmado=true`), uma por uma, e confira se cada uma foi publicada.
 6. O que só o Samuel sabe vai para `../../registros/pendencias.md`.
 
 ## Estilo

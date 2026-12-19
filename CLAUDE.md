@@ -9,12 +9,15 @@ Cada setor tem um agente com pasta própria em `agentes/<nome>/`, com um `CLAUDE
 
 | Pedido | Agente |
 |---|---|
+| "O que tem para hoje?", triagem, o que está pegando | `sentinela` (só lê; diz quem chamar) |
 | Pergunta de comprador antes da compra, dúvida de uso, instalação ou refil | `atendimento` |
-| Orçamento, cotação, venda em quantidade, kit com refil, frete | `orcamentos` |
-| Reclamação, devolução, mediação, avaliação negativa | `reclamacoes` |
-| Conversa com o suporte do Mercado Livre (recurso, contestação, problema na conta) | `suporte-ml` |
-| Preço, concorrência, margem, "vale a pena?", monitorar concorrente | `mercado-precos` |
+| Reclamação, devolução, mediação, avaliação negativa, recurso de reclamação | `reclamacoes` |
+| Reputação, cancelamentos, atrasos, suporte do ML (conta, anúncio pausado, dinheiro retido) | `conta` |
+| Mercado Ads: ROAS, ACOS, campanhas | `ads` |
 | Título, descrição, fotos, ficha técnica, anúncio que não vende | `anuncios` |
+| Preço, margem, concorrência, orçamento, quantidade, kit com refil, frete | `precos` |
+
+Cada agente só enxerga as ferramentas da lista dele (`tools:` no atalho). As ferramentas que escrevem na loja pedem aprovação no Claude Code (`.claude/settings.json`) e ainda exigem `confirmado=true`.
 
 Pedido que mistura setores: divida e junte as respostas numa só, com o veredito primeiro.
 
@@ -29,7 +32,7 @@ Pedido que mistura setores: divida e junte as respostas numa só, com o veredito
 ## Ferramentas
 
 - **MCP próprio `mercadolivre`** (pasta `mcp-mercadolivre/`, ferramentas `mcp__mercadolivre__*`): ligado direto na API oficial do Mercado Livre. **É a fonte preferida.** Use quando estiver disponível; se responder "sem login", diga ao Samuel para rodar `npm run auth` (passo a passo no README da pasta). Equivalências com o Tiops: perguntas → `ml_perguntas` / `ml_responder_pergunta`; reclamações → `ml_reclamacoes` / `ml_reclamacao` / `ml_mensagem_reclamacao` / `ml_anexar_prova` (JPG, PNG ou PDF até 5 MB; vídeo não); vendas e envios → `ml_vendas` / `ml_venda` / `ml_envio`; mensagens → `ml_mensagens_nao_lidas` / `ml_mensagens` / `ml_enviar_mensagem`; anúncios → `ml_listar_anuncios` / `ml_anuncio` / `ml_visitas` / `ml_tarifas` / `ml_alterar_anuncio` / `ml_alterar_descricao`; Ads → `ml_ads_campanhas` / `ml_ads_anuncios`; reputação → `ml_eu`; o resto → `ml_consulta` (só leitura). Ferramentas de escrita só executam com `confirmado=true`: sem isso mostram a prévia. Só passe `confirmado=true` depois do "sim" do Samuel.
-- **Conector Tiops** (alternativa, Marketplace Connect, `https://mcp.tiops.com.br/mcp`): acesso à conta do Mercado Livre. Comece sempre por `list_accounts`. Se vier sem conta, a loja ainda não foi vinculada em marketplaces.tiops.com.br: diga isso e trabalhe só com o que o Samuel colar na conversa. Parâmetro desconhecido: `describe_action`. Ação que não aparece na lista: `list_actions` (o conector tem mais de 1.100 ações e a lista vem cortada).
+- **Conector Tiops** (não usado pelos agentes: plano grátis bloqueia as ações; só para consulta manual, Marketplace Connect, `https://mcp.tiops.com.br/mcp`): acesso à conta do Mercado Livre. Comece sempre por `list_accounts`. Se vier sem conta, a loja ainda não foi vinculada em marketplaces.tiops.com.br: diga isso e trabalhe só com o que o Samuel colar na conversa. Parâmetro desconhecido: `describe_action`. Ação que não aparece na lista: `list_actions` (o conector tem mais de 1.100 ações e a lista vem cortada).
 - **JoomPulse**: dados de mercado (vendas estimadas, concorrentes, buy-box). É pago.
 - **Pesquisa na web**: para o que não estiver na base. Prefira o site oficial da Electrolux e as páginas oficiais do Mercado Livre. Diga a fonte.
 
