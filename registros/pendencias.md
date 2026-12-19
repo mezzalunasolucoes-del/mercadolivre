@@ -11,8 +11,8 @@ Dúvidas que só o Samuel pode responder. Os agentes acrescentam aqui; o Samuel 
 - [ ] Informar o lucro mínimo desejado por venda com Ads (em %), para calcular o ROAS objetivo
 
 ### Do painel Metrizap (19/12/2026)
-- [ ] Alíquota de imposto (Simples/MEI) confirmada pelo contador. Cada 1% tira cerca de R$ 5,41 por venda do PE15P
-- [ ] O custo do PE15P já inclui a embalagem? Se não, quanto custa a embalagem?
+- [ ] Alíquota de imposto (Simples/MEI) confirmada pelo contador. Cada 1% de imposto pesa em cada venda
+- [ ] O custo do PE15P cadastrado no Metrizap já inclui a embalagem? Se não, quanto custa a embalagem?
 - [ ] Quanto custa cada entrega Flex (motoboy)?
 - [ ] O PE12G está à venda? Em qual conta? Ele não aparece no painel
 - [ ] Motivo dos 6 cancelamentos de 11/12 (quem cancelou: comprador, vendedor ou ML?)
