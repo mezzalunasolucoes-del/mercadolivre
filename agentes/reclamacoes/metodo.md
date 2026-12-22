@@ -8,7 +8,7 @@ Junte antes de responder:
 - Número da venda, data da entrega e o que o cliente disse (palavras exatas)
 - Modelo (PE12G ou PE15P) e número de série enviado
 - Fotos e vídeos do cliente, se houver
-- Nossas provas: nota fiscal, foto ou vídeo do teste e da embalagem antes do envio, rastreio
+- Nossas provas: nota fiscal, foto ou vídeo da caixa lacrada antes do envio (ver `registros/envios.csv`), rastreio. Os purificadores vão lacrados de fábrica: não existe teste nosso
 - Há quantos dias o cliente recebeu (prazo de arrependimento é de 7 dias)
 
 Faltou alguma prova nossa? Pergunte ao Samuel (`registros/pendencias.md`). **Nunca invente.**
@@ -17,7 +17,7 @@ Faltou alguma prova nossa? Pergunte ao Samuel (`registros/pendencias.md`). **Nun
 
 | Tipo | Sinais | Estratégia |
 |---|---|---|
-| **A. Instalação ou uso** | Sintoma da tabela de causas na ficha do produto (ex.: `conhecimento/purificadores-electrolux.md`), sem dano físico, produto funcionou no nosso teste | Orientar com o manual, pedir foto ou vídeo da instalação, contestar se o cliente não colaborar |
+| **A. Instalação ou uso** | Sintoma da tabela de causas na ficha do produto (ex.: `conhecimento/purificadores-electrolux.md`), sem dano físico, produto saiu novo e lacrado de fábrica | Orientar com o manual, pedir foto ou vídeo da instalação, contestar se o cliente não colaborar |
 | **B. Arrependimento** | "Não gostei", "comprei errado", dentro de 7 dias | Direito do cliente. Aceitar com produto completo e sem uso. Contestar só se veio usado ou faltando peça (com foto) |
 | **C. Dano no transporte** | Caixa amassada, peça quebrada | Pedir fotos e pedir ao Mercado Livre que **o caso não conte na reputação**, porque foi o transporte |
 | **D. Defeito de fábrica real** | Falha que não se explica por instalação, mesmo com tudo certo | Não negar. Oferecer troca ou indicar a assistência técnica Electrolux pela garantia. Pedir ao suporte que não conte na reputação, se foi resolvido rápido |
@@ -43,7 +43,7 @@ A contestação tem 3 partes, sempre nesta ordem:
 
 Termine pedindo uma coisa concreta: que a reclamação seja encerrada sem impacto na reputação, ou que o produto seja devolvido para análise antes de reembolsar.
 
-**Força do argumento:** vídeo do produto funcionando antes do envio > foto da embalagem > NF com série > dado do manual > só a nossa palavra.
+**Força do argumento:** vídeo da caixa lacrada com o nº da venda > foto do lacre e da série > NF com série > dado do manual > só a nossa palavra. O Mercado Livre não aceita vídeo como anexo: envie fotos dos quadros do vídeo.
 
 ## O que não fazer
 

@@ -5,7 +5,10 @@ Dúvidas que só o Samuel pode responder. Os agentes acrescentam aqui; o Samuel 
 - [ ] Mandar o manual (PDF ou fotos) do PE12G e do PE15P
 - [ ] Confirmar a garantia do fabricante de cada modelo e o modelo do refil do PE12G
 - [ ] Preencher `.claude/skills/raio-x-mercado-livre/meu-negocio.md` (custo já anotado: PE12G R$ 475,00, PE15P R$ 405,00). Falta: preço, "Você recebe", lucro mínimo, tipo de anúncio (Clássico ou Premium), se usa Full
-- [ ] Contar como embala e testa antes de enviar (tem foto ou vídeo de cada venda? anota o número de série?)
+- [ ] Contar como embala antes de enviar (tem foto ou vídeo de cada venda? anota o número de série?)
+- [x] Dizer se o purificador vai lacrado de fábrica ou se você abre para conferir: **vai lacrado de fábrica** (Samuel, 22/12/2026)
+- [ ] Começar a seguir `agentes/reclamacoes/checklist-envio.md` desde a primeira venda e anotar em `registros/envios.csv`
+- [ ] Dizer onde fica a etiqueta com o número de série do PE12G e do PE15P (caixa, aparelho ou os dois)
 - [ ] Autorizar ou não respostas automáticas para dúvidas simples que estão na base
 - [x] Módulo Ads da Tiops: não vai ativar. Ads será lido pela API própria (`ml_ads_campanhas`, `ml_ads_anuncios`)
 - [x] Informar o lucro mínimo desejado por venda com Ads (em %): **17,5% de lucro líquido** (Samuel, 22/12/2026)
