@@ -7,9 +7,10 @@ Dúvidas que só o Samuel pode responder. Os agentes acrescentam aqui; o Samuel 
 - [ ] Preencher `.claude/skills/raio-x-mercado-livre/meu-negocio.md` (custo já anotado: PE12G R$ 475,00, PE15P R$ 405,00). Falta: preço, "Você recebe", lucro mínimo, tipo de anúncio (Clássico ou Premium), se usa Full
 - [ ] Contar como embala e testa antes de enviar (tem foto ou vídeo de cada venda? anota o número de série?)
 - [ ] Autorizar ou não respostas automáticas para dúvidas simples que estão na base
-- [ ] Decidir se ativa o plano com módulo Ads na Tiops (https://marketplaces.tiops.com.br/plans). Sem ele, o agente não lê as métricas de Ads
+- [x] Módulo Ads da Tiops: não vai ativar. Ads será lido pela API própria (`ml_ads_campanhas`, `ml_ads_anuncios`)
 - [x] Informar o lucro mínimo desejado por venda com Ads (em %): **17,5% de lucro líquido** (Samuel, 22/12/2026)
-- [ ] Decidir se assina um plano da Tiops. A conta do ML já está vinculada, mas no plano grátis o conector bloqueia todas as ações (erro FREE_PLAN_BLOCKED). Plus R$ 149,90/mês ou Pro Max R$ 297,00/mês
+- [x] Plano da Tiops: **não vai assinar** (Samuel, 22/12/2026). Vai usar a API própria do ML (`mcp-mercadolivre/`)
+- [ ] Criar o app em developers.mercadolivre.com.br e fazer o login (`npm run auth` em `mcp-mercadolivre/`), com escopo de Publicidade (Mercado Ads). Passo a passo no README da pasta
 
 ### Do painel Metrizap (19/12/2026)
 - [ ] Alíquota de imposto (Simples/MEI) confirmada pelo contador. Cada 1% de imposto pesa em cada venda
